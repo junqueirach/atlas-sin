@@ -15,22 +15,27 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   // Files under assets/ carry their version in the name.
-  e.respondWith(url.pathname.includes('/assets/') ? cacheFirst(e.request) : networkFirst(e.request));
+  e.respondWith(url.pathname.includes('/assets/') ? cacheFirst(e) : networkFirst(e));
 });
 const keyOf = r => { const u = new URL(r.url); return u.origin + u.pathname; };
-async function cacheFirst(request) {
-  const cache = await caches.open(CACHE);
-  return (await cache.match(keyOf(request))) ?? store(cache, request, await fetch(request));
+const held = async request => (await caches.open(CACHE)).match(keyOf(request));
+async function cacheFirst(e) {
+  // Storage that fails or takes over a second must not hold up the page.
+  const copy = await Promise.race([held(e.request).catch(() => undefined), new Promise(r => setTimeout(r, 1000))]);
+  return copy ?? keep(e, await fetch(e.request));
 }
-async function networkFirst(request) {
-  const cache = await caches.open(CACHE);
-  try { return await store(cache, request, await fetch(request)); } catch (error) {
-    const held = await cache.match(keyOf(request));
-    if (held) return held;
+async function networkFirst(e) {
+  try { return keep(e, await fetch(e.request)); } catch (error) {
+    const copy = await held(e.request);
+    if (copy) return copy;
     throw error;
   }
 }
-async function store(cache, request, response) {
-  if (response.ok && !response.redirected) await cache.put(keyOf(request), response.clone());
+/** Hands the answer over at once and saves a copy behind it. */
+function keep(e, response) {
+  if (response.ok && !response.redirected) {
+    const copy = response.clone();
+    e.waitUntil(caches.open(CACHE).then(c => c.put(keyOf(e.request), copy)).catch(() => {}));
+  }
   return response;
 }

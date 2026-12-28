@@ -116,7 +116,10 @@ test.describe('offline', () => {
     await context.route('**/GetBalancoEnergetico/**', r => r.fulfill({ json: { ...raw, Data: localIso(Date.now() - 60e3) }, headers: { 'access-control-allow-origin': '*' } }));
     await page.goto('/en/');
     await expect(page.locator('.figures')).toContainText('107.4');
-    await expect.poll(() => page.evaluate(async () => (await (await caches.open('site-1')).keys()).some(k => k.url.includes('.js')))).toBe(true);
+    await expect.poll(() => page.evaluate(async () => {
+      const held = (await (await caches.open('site-1')).keys()).map(k => new URL(k.url).pathname);
+      return ['/en/', '.js', '.css'].filter(x => !held.some(p => p.endsWith(x)));
+    })).toEqual([]);
     await context.unrouteAll();
     await context.setOffline(true);
     await page.reload();

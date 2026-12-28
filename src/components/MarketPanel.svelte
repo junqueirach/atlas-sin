@@ -27,6 +27,8 @@
     const values = p[a].map((v, i) => (v === null || p[b][i] == null ? null : v - p[b][i]!));
     return values.some(v => v !== null) ? values : null;
   });
+  // At least R$ 10 of range, so that a difference of a centavo does not look like a peak.
+  const wide = (s: (number | null)[]): [number, number] => { const v = s.filter(x => x !== null) as number[]; return [Math.min(0, ...v), Math.max(10, ...v)]; };
   const reais = (v: number) => short(v);
 </script>
 
@@ -34,7 +36,7 @@
   {const w = $derived(week(p))}
   {#each regions as r (r)}
     <h3>{t(`region.${r}`)}</h3>
-    <Lines label={t('chart.read', { label: t(`region.${r}`) })} lines={[{ label: 'R$/MWh', values: w.values[r]! }]} domain={[0, w.top]} fmt={reais} height={72} fill
+    <Lines label={t('chart.read', { label: t(`region.${r}`) })} lines={[{ label: 'R$/MWh', values: w.values[r]! }]} domain={[0, w.top]} fmt={reais} exact={price} height={72} fill
       when={i => fmtDayTime(w.start + i * p.stepMin * 60e3)} ticks={dayTicks(w.start, w.n, p.stepMin)} />
   {/each}
 {/snippet}
@@ -68,7 +70,7 @@
 {#if ex && spread}
   {const start = $derived(Date.parse(ex.start))}
   <h3>{t('market.spreadOf', { a: t(`region.${a}`), b: t(`region.${b}`) })}</h3>
-  <Lines label={t('chart.read', { label: t('market.spread') })} lines={[{ label: t('market.spread'), values: spread }]} fmt={v => price(v)} height={80} when={i => fmtDayTime(start + i * 3600e3)} ticks={dayTicks(start, 168, 60)} />
+  <Lines label={t('chart.read', { label: t('market.spread') })} lines={[{ label: t('market.spread'), values: spread }]} domain={wide(spread)} fmt={reais} exact={price} height={80} when={i => fmtDayTime(start + i * 3600e3)} ticks={dayTicks(start, 168, 60)} />
   <h3>{t('market.flowSame', { a: t(`region.${a}`), b: t(`region.${b}`) })}</h3>
   <Lines label={t('chart.read', { label: t('flow.title') })} lines={[{ label: t('flow.actual'), values: ex.corridors[pair]!.actual.map(v => (v === null ? null : v / 1000)) }]} fmt={v => `${short(v)}\u00a0GW`} height={80} when={i => fmtDayTime(start + i * 3600e3)} ticks={dayTicks(start, 168, 60)} />
 {:else}<p class="gap">{t('status.noData')}</p>{/if}

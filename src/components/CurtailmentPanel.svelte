@@ -76,10 +76,8 @@
   .choice button { border: 1px solid var(--ink-3); background: none; border-radius: 18px; padding: 0 12px; min-height: 36px; }
   .choice [aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 7px; }
-  ol { margin: 0; padding-left: 26px; }
-  ol li { padding: 4px 0; }
-  ol li::marker { color: var(--ink-2); font-size: 13px; }
-  ol span { display: inline; }
-  ol .mw { float: right; margin-left: 10px; }
+  ol { list-style: none; margin: 0; padding: 0; counter-reset: rank; }
+  ol li { display: grid; grid-template-columns: 24px 1fr auto; gap: 0 4px; padding: 4px 0; counter-increment: rank; }
+  ol li::before { content: counter(rank); color: var(--ink-2); font-size: 13px; line-height: 21px; }
   small { display: inline-block; min-width: 38px; font-weight: 400; color: var(--ink-2); }
 </style>

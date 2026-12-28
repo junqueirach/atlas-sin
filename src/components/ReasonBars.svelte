@@ -31,7 +31,7 @@
 <style>
   .read { font-size: 13px; color: var(--ink-2); display: flex; gap: 8px; }
   .read b { color: var(--ink); font-weight: 600; }
-  .peak { margin-left: auto; }
+  .peak { margin-left: auto; white-space: nowrap; }
   .plot { position: relative; margin-bottom: 8px; }
   svg { position: absolute; inset: 0; width: 100%; }
   line { stroke: var(--ink-3); }

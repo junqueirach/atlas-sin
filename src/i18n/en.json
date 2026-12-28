@@ -174,5 +174,6 @@
   "flow.brExports": "Brazil exports {value}",
   "flow.brImports": "Brazil imports {value}",
   "flow.countriesNote": "ONS reports exchange with Argentina, Paraguay and Uruguay.",
-  "status.dayIncomplete": "The ONS hourly file for this day leaves out distributed generation. The figures would be wrong, so they are not shown."
+  "status.dayIncomplete": "The ONS hourly file for this day leaves out distributed generation. The figures would be wrong, so they are not shown.",
+  "about.limit.south": "In hourly data, the South's demand can include power exported to neighbouring countries."
 }

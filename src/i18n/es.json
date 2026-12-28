@@ -174,5 +174,6 @@
   "flow.brExports": "Brasil exporta {value}",
   "flow.brImports": "Brasil importa {value}",
   "flow.countriesNote": "El ONS informa intercambio con Argentina, Paraguay y Uruguay.",
-  "status.dayIncomplete": "El archivo horario del ONS de este día no incluye la generación distribuida. Los valores serían erróneos y no se muestran."
+  "status.dayIncomplete": "El archivo horario del ONS de este día no incluye la generación distribuida. Los valores serían erróneos y no se muestran.",
+  "about.limit.south": "En los datos horarios, la demanda del Sur puede incluir energía exportada a países vecinos."
 }

@@ -22,8 +22,10 @@ await Promise.all(list.flatMap(p => [[1440, 900], [390, 844]].map(async ([width,
       const o = e.ownerSVGElement.getBoundingClientRect(), n = e.getTotalLength(), w = +e.getAttribute('stroke-width') / 2;
       for (let i = 0; i <= 40; i++) { const q = e.getPointAtLength((n * i) / 40); for (const { id, b } of boxes) if (q.x + o.x > b.left - w && q.x + o.x < b.right + w && q.y + o.y > b.top - w && q.y + o.y < b.bottom + w) hits.push(`${e.dataset.flow} on ${id}`); }
     }
+    const m = document.querySelector('.map').getBoundingClientRect();
+    const cut = [...document.querySelectorAll('.labels text, .deal')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.left < m.left - 1 || b.right > m.right + 1 || b.bottom > m.bottom + 1); }).map(e => e.textContent);
     const small = [...document.querySelectorAll('body *')].filter(e => e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).length;
-    return { inner: innerWidth, scroll: document.documentElement.scrollWidth, hits: [...new Set(hits)], under12px: small, topOverflow: [...document.querySelectorAll('.top, .tabs, .timeline, .panel')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className) };
+    return { inner: innerWidth, scroll: document.documentElement.scrollWidth, hits: [...new Set(hits)], cut, under12px: small, topOverflow: [...document.querySelectorAll('.top, .tabs, .timeline, .panel')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className) };
   });
   console.log(name, JSON.stringify(seen), bad.length ? `ERRORS ${bad.join(' | ')}` : 'no errors');
   await page.close();

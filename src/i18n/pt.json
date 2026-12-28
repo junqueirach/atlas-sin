@@ -174,5 +174,6 @@
   "flow.brExports": "Brasil exporta {value}",
   "flow.brImports": "Brasil importa {value}",
   "flow.countriesNote": "O ONS informa intercâmbio com Argentina, Paraguai e Uruguai.",
-  "status.dayIncomplete": "O arquivo horário do ONS para este dia não inclui a geração distribuída. Os valores ficariam errados e não são mostrados."
+  "status.dayIncomplete": "O arquivo horário do ONS para este dia não inclui a geração distribuída. Os valores ficariam errados e não são mostrados.",
+  "about.limit.south": "Nos dados horários, a carga do Sul pode incluir energia exportada para países vizinhos."
 }

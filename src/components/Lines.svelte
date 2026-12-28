@@ -3,11 +3,13 @@
   import type { Series } from '../data/files.ts';
 
   interface Line { label: string; values: Series; color?: string; width?: number; dash?: string; faint?: number; legend?: boolean }
-  let { label, lines, when, ticks, fmt, height = 110, domain, reference, fill = false, resting }: {
+  let { label, lines, when, ticks, fmt, height = 110, domain, reference, fill = false, resting, exact }: {
     label: string; lines: Line[]; when: (i: number) => string; ticks: { i: number; label: string }[]; fmt: (v: number) => string;
     height?: number; domain?: [number, number]; reference?: { v: number; label: string }; fill?: boolean;
     /** Point read out while nothing is selected. Default: the last value. */
     resting?: number;
+    /** Format of the value read out, when finer than the axis. */
+    exact?: (v: number) => string;
   } = $props();
 
   const LEFT = 46, TOP = 8;
@@ -33,7 +35,7 @@
   const path = (s: Series) => { let d = '', pen = false; s.forEach((v, i) => { if (v === null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; pen = true; }); return d; };
   const lastIndex = $derived(Math.max(0, ...lines.map(l => l.values.findLastIndex(v => v !== null))));
   const index = $derived(Math.min(n - 1, at ?? resting ?? lastIndex));
-  const read = (l: Line) => { const v = l.values[index]; return v == null ? '–' : fmt(v); };
+  const read = (l: Line) => { const v = l.values[index]; return v == null ? '–' : (exact ?? fmt)(v); };
   const move = (e: PointerEvent) => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); at = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - b.left - LEFT) / (b.width - LEFT - 6)) * (n - 1)))); };
 </script>
 

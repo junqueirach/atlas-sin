@@ -16,7 +16,7 @@
     { name: 'Natural Earth', href: 'https://www.naturalearthdata.com/', text: 'about.src.geo', licence: null },
   ];
   const TERMS: [Key, Key][] = [['res.stored', 'res.storedHelp'], ['res.inflow', 'res.inflowHelp'], ['market.pld', 'market.pldHelp'], ['market.cmo', 'market.cmoHelp'], ['source.dg', 'source.dgNote'], ['curt.share', 'curt.shareHelp']];
-  const LIMITS: Key[] = ['region.note', 'about.limit.dg', 'about.limit.hourly', 'about.limit.glitch', 'about.limit.revise', 'flow.itaipuNote', 'flow.junction', 'curt.note'];
+  const LIMITS: Key[] = ['region.note', 'about.limit.dg', 'about.limit.hourly', 'about.limit.south', 'about.limit.glitch', 'about.limit.revise', 'flow.itaipuNote', 'flow.junction', 'curt.note'];
   const SETS = ['live', 'archive', 'balance', 'exchanges', 'reservoirs', 'cmo', 'curtailment'] as const;
 </script>
 

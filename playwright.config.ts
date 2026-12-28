@@ -7,5 +7,8 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: 'http://localhost:4173', serviceWorkers: 'block' },
   webServer: { command: 'npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173/pt/', reuseExistingServer: true },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }],
+  projects: (['Chrome', 'Firefox', 'Safari'] as const).map(b => ({
+    name: { Chrome: 'chromium', Firefox: 'firefox', Safari: 'webkit' }[b],
+    use: { ...devices[`Desktop ${b}`], viewport: { width: 1440, height: 900 } },
+  })),
 });

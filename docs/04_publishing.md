@@ -14,7 +14,7 @@ The site is static. The live feed is read by the visitor's browser; everything e
 
 Rules for the jobs:
 - Validate, write to a temporary file, then replace. If a source fails, keep the previous file and record the failure in `status.json`. One failing source must not stop the others.
-- Daily run at about 14:30 UTC, since ONS files were seen being rewritten near 13:35 UTC.
+- Daily run at 15:20 UTC, since ONS files were seen being rewritten between 13:35 and 15:10 UTC.
 - Stream the large CSV files, or read the Parquet versions. Do not load 58 MB into memory as text.
 - `archive.json` holds 7 days at 30-minute steps and marks each row `live` or `hourly`. Start each run from the version already published on the site, not from Git, so that the repository does not grow with every run.
 

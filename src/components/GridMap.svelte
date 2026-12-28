@@ -9,7 +9,7 @@
   import { viewOf } from '../data/view.ts';
   import { at, curve, flowWidth, JUNCTION, MIN_FLOW, pathOf, reversed, ROUTES, valueOf, type Curve } from '../lib/flows.ts';
   import { sumCuts, cutShare, lastOf } from '../data/summary.ts';
-  import { energyText, fmtDayTime, percent, power, powerText, price, share } from '../lib/format.ts';
+  import { energyText, fmtDayShort, fmtDayTime, percent, power, powerText, price, share } from '../lib/format.ts';
   import { lang, t } from '../lib/i18n.ts';
   import { files } from '../lib/remote.svelte.ts';
   import { app, pldStale } from '../lib/state.svelte.ts';
@@ -84,7 +84,7 @@
     if (app.tab !== 'reservoirs' || !f || !projection) return [];
     // Area follows capacity: the side grows with the square root.
     const unit = (150 * scale) / Math.sqrt(f.regions.SE.max);
-    const where: Record<Region, [number, number]> = { N: [-59, -4.6], NE: [-41.6, -8.8], SE: [-51.4, -17.4], S: [-52.6, -28] };
+    const where: Record<Region, [number, number]> = { N: [-59, -4.6], NE: small ? [-45, -9.4] : [-41.6, -8.8], SE: small ? [-54.6, -17.6] : [-51.4, -17.4], S: [-52.6, -28] };
     return REGIONS.map(id => ({ id, ...xy(where[id]), side: Math.sqrt(f.regions[id].max) * unit, pct: f.regions[id].pct, inflow: lastOf(f.inflow[id]) }));
   });
   const marketFile = $derived(files.pld.value && !pldStale(files.pld.value, app.now) ? { p: files.pld.value, name: 'PLD' } : files.cmo.value ? { p: files.cmo.value, name: 'CMO' } : null);
@@ -94,13 +94,14 @@
       const { p, name } = marketFile;
       // The hour now running, when the file reaches it; otherwise its last value.
       const i = Math.min(p.regions.SE.length - 1, Math.floor((app.now - Date.parse(p.start)) / (p.stepMin * 60e3)));
-      const when = fmtDayTime(Date.parse(p.start) + i * p.stepMin * 60e3);
+      const ms = Date.parse(p.start) + i * p.stepMin * 60e3;
+      const when = small ? fmtDayShort(ms) : fmtDayTime(ms);
       return REGIONS.map(id => { const v = p.regions[id][i]; return { id, big: v == null ? t('status.noData') : price(v), small: `${name}, ${when}` }; });
     }
     const f = files.curtailment.value;
     if (app.tab !== 'curtailment' || !f) return [];
     const days = f.days.filter(d => d.d.startsWith(f.ranking.month));
-    return REGIONS.map(id => { const c = sumCuts(days, id, app.plant), s = cutShare(c); return { id, big: s === null ? t('status.noData') : energyText(c.lost), small: s === null ? '' : `${t('curt.share')}: ${share(s)}` }; });
+    return REGIONS.map(id => { const c = sumCuts(days, id, app.plant), s = cutShare(c); return { id, big: s === null ? t('status.noData') : energyText(c.lost), small: s === null ? '' : small ? share(s) : `${t('curt.share')}: ${share(s)}` }; });
   });
   const discs = $derived.by(() => {
     const f = files.curtailment.value;

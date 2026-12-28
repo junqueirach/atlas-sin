@@ -1,12 +1,13 @@
 import { clean, cleanAll, type Drop } from '../data/clean.ts';
 import { DELAYED_AFTER_MS } from '../data/limits.ts';
 import { LIVE_URL, parseLive } from '../data/live.ts';
-import { gridOf, SLOTS, slotOf, slotTime } from '../data/slots.ts';
+import { gridOf, lastSlotOf, SLOTS, slotOf, slotTime } from '../data/slots.ts';
+import type { ArchiveFile, Plant, PriceFile } from '../data/files.ts';
 import type { Area, Reading } from '../data/types.ts';
+import { files, Remote } from './remote.svelte.ts';
 
 export const TABS = ['overview', 'reservoirs', 'exchanges', 'market', 'curtailment'] as const;
 export type Tab = (typeof TABS)[number];
-export const READY: readonly Tab[] = ['overview'];
 
 const POLL_MS = 60_000;
 const TIMEOUT_MS = 8_000;
@@ -14,6 +15,9 @@ const TIMEOUT_MS = 8_000;
 const STEP_MS = 10_000 / 48;
 const CACHE = 'last-reading';
 const AREAS: readonly string[] = ['BR', 'N', 'NE', 'SE', 'S'];
+
+/** The spot price of a day is known the day before, so two days without one is late. */
+export const pldStale = (p: PriceFile, now: number): boolean => now - Date.parse(p.dataTo) > 2 * 86400e3;
 
 function stored(): Reading | null {
   try {
@@ -25,6 +29,8 @@ function stored(): Reading | null {
 class AppState {
   tab = $state<Tab>('overview');
   area = $state<Area>('BR');
+  /** Curtailment tab: wind, solar or both. */
+  plant = $state<Plant | 'all'>('all');
   /** Slot shown in the replay. null = the latest reading. */
   cursor = $state<number | null>(null);
   playing = $state(false);
@@ -38,13 +44,17 @@ class AppState {
   drops = $state.raw<Drop[]>([]);
 
   latest = $derived(this.readings.at(-1) ?? null);
-  grid = $derived(gridOf(this.readings, slotOf(this.latest?.t ?? this.now)));
+  grid = $derived(gridOf(this.readings, this.latest ? lastSlotOf(this.latest) : slotOf(this.now)));
   shown = $derived(this.cursor === null ? this.latest : (this.grid.rows[this.cursor - this.grid.start] ?? null));
   shownTime = $derived(this.shown ? Date.parse(this.shown.t) : slotTime(this.cursor ?? this.grid.end));
   /** The reading of this slot arrived but was impossible, so it is not shown. */
   discarded = $derived(!this.shown && this.drops.some(d => d.what === 'reading' && slotOf(d.t) === this.cursor));
+  /** The slot falls on a day whose hourly file is incomplete. */
+  partialDay = $derived(!this.shown && this.cursor !== null && this.drops.some(d => d.what === 'day' && this.cursor! >= slotOf(d.t) && this.cursor! < slotOf(d.t) + 48));
   /** A week holding hourly rows shows the hourly file's categories throughout, so that nothing seems to jump. */
-  merged = $derived(this.cursor !== null && this.grid.rows.some(r => r?.kind === 'hourly'));
+  merged = $derived(this.latest?.kind === 'hourly' || this.cursor !== null && this.grid.rows.some(r => r?.kind === 'hourly'));
+  /** Tabs whose map follows the replay. */
+  replay = $derived(this.tab === 'overview' || this.tab === 'exchanges');
   delayed = $derived(!!this.latest && this.now - Date.parse(this.latest.t) > DELAYED_AFTER_MS);
 
   #timer = 0;
@@ -53,7 +63,8 @@ class AppState {
     this.#readUrl();
     const held = stored();
     if (held) this.readings = [held];
-    void this.#poll();
+    void this.#begin();
+    this.#loadTab();
     setInterval(() => { this.now = Date.now(); if (!document.hidden) void this.#poll(); }, POLL_MS);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.pause();
@@ -61,7 +72,36 @@ class AppState {
     });
     addEventListener('online', () => { this.online = true; void this.#poll(); });
     addEventListener('offline', () => { this.online = false; });
-    addEventListener('popstate', () => this.#readUrl());
+    addEventListener('popstate', () => { this.#readUrl(); this.#loadTab(); });
+  }
+
+  async #begin(): Promise<void> {
+    const archive = new Remote<ArchiveFile>('archive');
+    await Promise.all([
+      archive.load().then(a => { if (a) { this.#add(a.readings); this.drops = [...a.drops, ...this.drops]; } }),
+      this.#poll(),
+    ]);
+    if (!this.readings.length) await this.#loadSample();
+  }
+
+  /** Joins readings by time. A live reading wins over an hourly one that starts at the same moment. */
+  #add(more: Reading[]): void {
+    const all = new Map(this.readings.map(r => [r.t, r]));
+    for (const r of more) if (all.get(r.t)?.kind !== 'live') all.set(r.t, r);
+    this.readings = [...all.values()].sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
+  }
+
+  open(tab: Tab): void {
+    this.tab = tab;
+    if (!this.replay) { this.pause(); this.cursor = null; }
+    this.writeUrl();
+    this.#loadTab();
+  }
+  #loadTab(): void {
+    if (this.tab === 'reservoirs') void files.reservoirs.load();
+    if (this.tab === 'exchanges' || this.tab === 'market') void files.exchanges.load();
+    if (this.tab === 'market') { void files.pld.load(); void files.cmo.load(); }
+    if (this.tab === 'curtailment') void files.curtailment.load();
   }
 
   #polling = false;
@@ -78,13 +118,12 @@ class AppState {
       }
       this.source = 'ok';
       if (!reading) return;
-      this.readings = [...(this.sample ? [] : this.readings.filter(r => r.t !== reading.t)), reading];
-      this.sample = false;
+      if (this.sample) { this.readings = []; this.drops = []; this.sample = false; }
+      this.#add([reading]);
       try { localStorage.setItem(CACHE, JSON.stringify(reading)); } catch { /* storage may be off */ }
     } catch (e) {
       console.warn('live feed:', e);
       this.source = 'down';
-      if (!this.readings.length) await this.#loadSample();
     } finally {
       this.now = Date.now();
       this.#polling = false;
@@ -143,7 +182,7 @@ class AppState {
   #readUrl(): void {
     const q = new URLSearchParams(location.search);
     const tab = q.get('tab') as Tab;
-    this.tab = READY.includes(tab) ? tab : 'overview';
+    this.tab = TABS.includes(tab) ? tab : 'overview';
     const area = q.get('region') ?? 'BR';
     this.area = AREAS.includes(area) ? (area as Area) : 'BR';
     const at = Date.parse(q.get('t') ?? '');

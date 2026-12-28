@@ -35,7 +35,7 @@ export function viewOf(r: Reading, area: Area, merged = false): AreaView {
   const bars = keys.map(source => ({ source, mw: Math.max(0, sum.get(source)!) }));
   const renewables = bars.filter(b => b.source !== 'thermal' && b.source !== 'thermalAll' && b.source !== 'nuclear').reduce((s, b) => s + b.mw, 0);
   const x = r.exchange;
-  const net = !x ? null : area === 'BR' ? COUNTRIES.reduce((s, c) => s + x.countries[c], 0) : x.net[area];
+  const net = !x ? null : area === 'BR' ? COUNTRIES.reduce((s, c) => s + (x.countries[c] ?? 0), 0) : x.net[area];
   return { load, total, renewable: total > 0 ? Math.min(1, renewables / total) : null, bars, net };
 }
 

@@ -1,0 +1,126 @@
+import { expect, test, type Page } from '@playwright/test';
+import { localIso } from '../../src/data/bulk.ts';
+
+const REGIONS = ['N', 'NE', 'SE', 'S'] as const;
+const each = <T>(f: (r: (typeof REGIONS)[number], i: number) => T) => Object.fromEntries(REGIONS.map((r, i) => [r, f(r, i)]));
+const midnight = Date.parse(localIso(Date.now()).slice(0, 10) + 'T00:00:00-03:00');
+const day = (ago: number) => localIso(midnight - ago * 86400e3).slice(0, 10);
+const wave = (n: number, k: number) => Array.from({ length: n }, (_, i) => Math.round(k * Math.sin(i / 9)));
+const month = (() => { const d = new Date(midnight); d.setUTCDate(0); return d.toISOString().slice(0, 7); })();
+
+const DATA: Record<string, unknown> = {
+  reservoirs: {
+    dataTo: day(1), brazil: 61.4, regions: { N: { max: 15597, stored: 6472, pct: 41.5 }, NE: { max: 51616, stored: 29918, pct: 58 }, SE: { max: 200339, stored: 122850, pct: 61.3 }, S: { max: 19908, stored: 17277, pct: 86.8 } },
+    years: { 2025: { BR: Array(365).fill(50), ...each(() => Array(365).fill(50)) }, 2026: { BR: Array(200).fill(61.4), ...each(() => Array(200).fill(60)) } },
+    inflowTo: day(1), inflow: { BR: Array(200).fill(103), ...each((_, i) => Array(200).fill(80 + i * 20)) },
+    listTo: day(1), list: [{ name: 'FURNAS', basin: 'GRANDE', region: 'SE', volume: 86.41, max: 32424 }, { name: 'SOBRADINHO', basin: 'SAO FRANCISCO', region: 'NE', volume: 53.03, max: 30410 }, { name: 'ARARAS', basin: 'X', region: 'S', volume: null, max: 1000 }],
+  },
+  exchanges: {
+    start: localIso(midnight - 168 * 3600e3), dataTo: localIso(midnight - 3600e3),
+    corridors: Object.fromEntries(['S>SE', 'SE>NE', 'N>SE', 'N>NE'].map((c, i) => [c, { actual: wave(168, 4000 + i * 900), scheduled: wave(168, 3800) }])),
+    countries: { AR: { actual: wave(168, 1200), scheduled: wave(168, 1200) }, PY: { actual: Array(168).fill(null), scheduled: Array(168).fill(null) }, UY: { actual: Array(168).fill(0), scheduled: Array(168).fill(0) } },
+  },
+  pld: { start: localIso(midnight - 29 * 86400e3), dataTo: localIso(midnight + 23 * 3600e3), stepMin: 60, regions: each((_, i) => Array(720).fill(1257.31 + i)) },
+  cmo: { start: localIso(midnight - 32 * 86400e3), dataTo: localIso(midnight - 2 * 86400e3 - 1800e3), stepMin: 30, regions: each(() => Array(1440).fill(90.5)) },
+  curtailment: {
+    dataTo: localIso(midnight - 1800e3),
+    days: ['wind', 'solar'].flatMap(p => [`${month}-03`, `${month}-04`].map(d => ({ d, p, r: 'NE', gen: 300000, lost: { ENE: 90000, REL: 10000 } }))),
+    ranking: { month, groups: [{ name: 'Conj. Teste', state: 'BA', region: 'NE', p: 'wind', lost: 45000, gen: 90000 }] },
+  },
+  status: { reservoirs: { dataTo: localIso(midnight - 86400e3), tried: new Date().toISOString(), ok: true } },
+};
+
+async function serve(page: Page, data = DATA) {
+  await page.route('**/GetBalancoEnergetico/**', r => r.abort());
+  await page.route('**/data/*.json', r => { const v = data[/(\w+)\.json/.exec(r.request().url())![1]!]; return v ? r.fulfill({ json: v }) : r.fulfill({ status: 404 }); });
+}
+
+const EXPECT = {
+  pt: { reservoirs: '61,4%', exchanges: 'Programado', market: '1.257,31', curtailment: '400 GWh' },
+  en: { reservoirs: '61.4%', exchanges: 'Scheduled', market: '1,257.31', curtailment: '400 GWh' },
+  es: { reservoirs: '61,4%', exchanges: 'Programado', market: '1.257,31', curtailment: '400 GWh' },
+} as const;
+
+for (const lang of ['pt', 'en', 'es'] as const) {
+  test(`${lang}: every tab, desktop and phone`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await serve(page);
+    await page.goto(`/${lang}/`);
+    for (const [i, tab] of (['reservoirs', 'exchanges', 'market', 'curtailment'] as const).entries()) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.locator('.tabs button').nth(i + 1).click();
+      await expect(page).toHaveURL(new RegExp(`tab=${tab}`));
+      // Prices are read on the map, the rest in the panel.
+      const text = await (tab === 'market' ? page.locator('.map') : page.locator('#panel')).innerText().catch(() => '');
+      if (tab === 'market') await expect(page.locator('.labels')).toContainText(EXPECT[lang][tab]);
+      else await expect(page.locator('#panel')).toContainText(EXPECT[lang][tab]);
+      expect(text).not.toMatch(/undefined|NaN|\{\w+\}/);
+      await page.setViewportSize({ width: 390, height: 844 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), tab).toBe(390);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('curtailed share is over the same plants, and filters by source', async ({ page }) => {
+  await serve(page);
+  await page.goto('/en/?tab=curtailment');
+  // Two days, two sources, 100 GWh each: 400 lost, 1,200 generated.
+  await expect(page.locator('.figures')).toContainText('400 GWh');
+  await expect(page.locator('.figures')).toContainText('25%');
+  await page.getByRole('button', { name: 'Wind', exact: true }).click();
+  await expect(page.locator('.figures')).toContainText('200 GWh');
+  await expect(page.locator('#panel')).toContainText('not compensation owed');
+});
+
+test('reservoir list sorts, and terms explain themselves', async ({ page }) => {
+  await serve(page);
+  await page.goto('/en/?tab=reservoirs');
+  const first = page.locator('tbody tr').first();
+  await expect(first).toContainText('FURNAS');
+  await page.getByRole('button', { name: 'Reservoir', exact: true }).click();
+  await expect(first).toContainText('ARARAS');
+  await expect(first).toContainText('No data');
+  await page.locator('.term').first().click();
+  await expect(page.locator('.help').first()).toBeVisible();
+});
+
+test('a stale spot price says so and gives way to the marginal cost', async ({ page }) => {
+  const old = { ...(DATA.pld as object), start: localIso(midnight - 49 * 86400e3), dataTo: localIso(midnight - 19 * 86400e3 - 3600e3) };
+  await serve(page, { ...DATA, pld: old });
+  await page.goto('/en/?tab=market');
+  await expect(page.locator('.gap').first()).toContainText('PLD available only to');
+  await expect(page.locator('#panel h2').first()).toContainText('CMO');
+  await expect(page.locator('.labels')).toContainText('CMO');
+});
+
+test('about dialog and dark theme', async ({ page }) => {
+  await serve(page);
+  await page.goto('/en/');
+  await page.getByRole('button', { name: 'About the data' }).click();
+  await expect(page.getByRole('dialog')).toContainText('not affiliated with ONS, CCEE, ANEEL or EPE');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'Light theme' })).toBeVisible();
+});
+
+test.describe('offline', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('a reload without network shows the page, the last reading and a notice', async ({ page, context }) => {
+    const { readFileSync } = await import('node:fs');
+    const raw = JSON.parse(readFileSync('support/sample/live_midday_raw.json', 'utf8'));
+    await context.route('**/GetBalancoEnergetico/**', r => r.fulfill({ json: { ...raw, Data: localIso(Date.now() - 60e3) }, headers: { 'access-control-allow-origin': '*' } }));
+    await page.goto('/en/');
+    await expect(page.locator('.figures')).toContainText('107.4');
+    await expect.poll(() => page.evaluate(async () => (await (await caches.open('site-1')).keys()).some(k => k.url.includes('.js')))).toBe(true);
+    await context.unrouteAll();
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator('.figures')).toContainText('107.4');
+    await expect(page.locator('.notice')).toContainText('No connection');
+  });
+});

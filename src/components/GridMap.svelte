@@ -4,18 +4,21 @@
   import neighbours from '../geo/neighbours.json';
   import states from '../geo/states.json';
   import subsystems from '../geo/subsystems.json';
-  import type { AnySource, Region } from '../data/types.ts';
+  import { REGIONS } from '../data/types.ts';
+  import type { AnySource, Country, Region } from '../data/types.ts';
   import { viewOf } from '../data/view.ts';
   import { at, curve, flowWidth, JUNCTION, MIN_FLOW, pathOf, reversed, ROUTES, valueOf, type Curve } from '../lib/flows.ts';
-  import { power, powerText } from '../lib/format.ts';
+  import { sumCuts, cutShare, lastOf } from '../data/summary.ts';
+  import { energyText, fmtDayTime, percent, power, powerText, price, share } from '../lib/format.ts';
   import { lang, t } from '../lib/i18n.ts';
-  import { app } from '../lib/state.svelte.ts';
+  import { files } from '../lib/remote.svelte.ts';
+  import { app, pldStale } from '../lib/state.svelte.ts';
   import Hatch from './Hatch.svelte';
 
   const LABELS: { id: Region; at: [number, number] }[] = [
     { id: 'N', at: [-61.2, -4.6] }, { id: 'NE', at: [-40.2, -10.2] }, { id: 'SE', at: [-56.0, -15.4] }, { id: 'S', at: [-44.2, -28.6] },
   ];
-  const COUNTRY_AT = { ARG: [-64, -34], PRY: [-59.6, -22.2], URY: [-56, -32.9], BOL: [-64.8, -17.2], PER: [-75, -10.5], COL: [-72.8, 3.6], VEN: [-65.5, 7], CHL: [-70.4, -27], GUY: [-59, 5], SUR: [-56, 4.1], GUF: [-52.4, 6.4], ECU: [-78.4, -1.5] } as Record<string, [number, number]>;
+  const COUNTRY_AT = { ARG: [-63.6, -29.2], PRY: [-60.2, -22.6], URY: [-56.2, -33.2], BOL: [-64.8, -17.2], PER: [-75, -10.5], COL: [-72.8, 3.6], VEN: [-65.5, 7], CHL: [-70.4, -27], GUY: [-59, 5], SUR: [-56, 4.1], GUF: [-52.4, 6.4], ECU: [-78.4, -1.5] } as Record<string, [number, number]>;
   const land = subsystems as unknown as FeatureCollection;
 
   let width = $state(0), height = $state(0);
@@ -37,7 +40,16 @@
   /** 1 on a desktop window, smaller on a phone. */
   const scale = $derived(projection ? Math.min(1.15, Math.max(0.55, (xy([-50, -20]).y - xy([-50, -10]).y) / 180)) : 1);
 
-  const reading = $derived(app.shown);
+  /** The neighbours ONS reports on. They keep their place on the map when nothing flows. */
+  const TRADE: Record<string, Country> = { ARG: 'AR', PRY: 'PY', URY: 'UY' };
+  const trade = (iso: string) => {
+    const c = TRADE[iso];
+    if (!c || !reading) return null;
+    const mw = reading.exchange?.countries[c] ?? null;
+    return mw === null ? t('status.noData') : Math.abs(mw) < MIN_FLOW ? t('flow.none') : t(mw > 0 ? 'flow.brExports' : 'flow.brImports', { value: powerText(Math.abs(mw)) });
+  };
+
+  const reading = $derived(app.replay ? app.shown : null);
   const routes = $derived(projection ? ROUTES.map(r => ({ r, c: curve(xy(r.a), xy(r.c), xy(r.b), r.a === JUNCTION ? 9 : 0, r.b === JUNCTION ? 9 : 0) })) : []);
   const flows = $derived.by(() => {
     const x = reading?.exchange;
@@ -66,7 +78,40 @@
   const fill = (s: AnySource) => (s === 'dg' ? 'url(#hatch-map)' : `var(--${s})`);
   const balance = (net: number | null) => net === null ? `${t('metric.balance')}: ${t('status.noData').toLowerCase()}`
     : Math.abs(net) < MIN_FLOW ? t('flow.balanced') : `${t(net > 0 ? 'flow.exporting' : 'flow.importing')} ${powerText(Math.abs(net))}`;
+  // The other tabs: one figure per region, from their own files.
+  const tanks = $derived.by(() => {
+    const f = files.reservoirs.value;
+    if (app.tab !== 'reservoirs' || !f || !projection) return [];
+    // Area follows capacity: the side grows with the square root.
+    const unit = (150 * scale) / Math.sqrt(f.regions.SE.max);
+    const where: Record<Region, [number, number]> = { N: [-59, -4.6], NE: [-41.6, -8.8], SE: [-51.4, -17.4], S: [-52.6, -28] };
+    return REGIONS.map(id => ({ id, ...xy(where[id]), side: Math.sqrt(f.regions[id].max) * unit, pct: f.regions[id].pct, inflow: lastOf(f.inflow[id]) }));
+  });
+  const marketFile = $derived(files.pld.value && !pldStale(files.pld.value, app.now) ? { p: files.pld.value, name: 'PLD' } : files.cmo.value ? { p: files.cmo.value, name: 'CMO' } : null);
+  const facts = $derived.by((): { id: Region; big: string; small: string }[] => {
+    if (app.tab === 'market') {
+      if (!marketFile) return [];
+      const { p, name } = marketFile;
+      // The hour now running, when the file reaches it; otherwise its last value.
+      const i = Math.min(p.regions.SE.length - 1, Math.floor((app.now - Date.parse(p.start)) / (p.stepMin * 60e3)));
+      const when = fmtDayTime(Date.parse(p.start) + i * p.stepMin * 60e3);
+      return REGIONS.map(id => { const v = p.regions[id][i]; return { id, big: v == null ? t('status.noData') : price(v), small: `${name}, ${when}` }; });
+    }
+    const f = files.curtailment.value;
+    if (app.tab !== 'curtailment' || !f) return [];
+    const days = f.days.filter(d => d.d.startsWith(f.ranking.month));
+    return REGIONS.map(id => { const c = sumCuts(days, id, app.plant), s = cutShare(c); return { id, big: s === null ? t('status.noData') : energyText(c.lost), small: s === null ? '' : `${t('curt.share')}: ${share(s)}` }; });
+  });
+  const discs = $derived.by(() => {
+    const f = files.curtailment.value;
+    if (app.tab !== 'curtailment' || !f) return {} as Record<Region, number>;
+    const days = f.days.filter(d => d.d.startsWith(f.ranking.month));
+    const lost = REGIONS.map(id => sumCuts(days, id, app.plant).lost), top = Math.max(1, ...lost);
+    return Object.fromEntries(REGIONS.map((id, i) => [id, Math.sqrt(lost[i]! / top) * 62 * scale])) as Record<Region, number>;
+  });
   const describe = (id: Region) => {
+    const tank = tanks.find(x => x.id === id), fact = facts.find(x => x.id === id);
+    if (!app.replay) return `${t('a11y.selectRegion', { region: t(`region.${id}`) })}. ${tank ? `${t('res.stored')} ${percent(tank.pct)}` : fact ? `${fact.big}. ${fact.small}` : t('status.noData')}`;
     const v = labels.find(l => l.id === id)?.v;
     return `${t('a11y.selectRegion', { region: t(`region.${id}`) })}. ${v ? `${t('metric.generation')} ${powerText(v.total)}. ${balance(v.net)}` : t('status.noData')}`;
   };
@@ -137,8 +182,8 @@
         {#each neighbours.features as f (f.properties.iso3)}<path d={path(f as never)} />{/each}
         {#each neighbours.features as f (f.properties.iso3)}
           {const p = $derived(COUNTRY_AT[f.properties.iso3])}
-          {#if p && !(small && ['URY', 'GUY', 'SUR', 'GUF', 'PRY', 'BOL'].includes(f.properties.iso3))}
-            {const q = $derived(xy(p))}{#if q.y > 18}<text x={q.x} y={q.y}>{f.properties[`name_${lang}`]}</text>{/if}
+          {#if p && !(small && ['GUY', 'SUR', 'GUF', 'BOL'].includes(f.properties.iso3))}
+            {const q = $derived(xy(p))}{const deal = $derived(trade(f.properties.iso3))}{#if q.y > 18 && q.x > 34}<text x={q.x} y={q.y}>{f.properties[`name_${lang}`]}</text>{#if deal}<text class="deal" x={q.x} y={q.y + 15} data-country={f.properties.iso3}>{deal}</text>{/if}{/if}
           {/if}
         {/each}
       </g>
@@ -152,7 +197,7 @@
       <g class="borders" aria-hidden="true">{#each subsystems.features as f (f.properties.id)}<path class={app.area === f.properties.id ? 'on' : ''} d={path(f as never)} />{/each}</g>
       {#if reading}
         <g class="guides" aria-hidden="true">
-          {#each routes as { r, c } (r.id)}{#if r.id.includes('>')}<path d={pathOf(c)} />{/if}{/each}
+          {#each routes as { r, c } (r.id)}<path d={pathOf(c)} />{/each}
         </g>
       {/if}
       <g class="flows" aria-hidden="true">
@@ -167,19 +212,43 @@
       </g>
       {#if !small}
         <g class="values" aria-hidden="true">
-          {#each flows as f (f.id)}<text x={f.text.x} y={f.text.y} text-anchor={f.text.anchor}>{powerText(f.mw)}</text>{/each}
+          {#each flows.filter(f => f.id.includes('>')) as f (f.id)}<text x={f.text.x} y={f.text.y} text-anchor={f.text.anchor}>{powerText(f.mw)}</text>{/each}
         </g>
       {/if}
       <g class={['labels', small && 'small']} aria-hidden="true">
-        {#each labels as l (l.id)}
+        {#if app.replay}{#each labels as l (l.id)}
           <g transform={`translate(${l.x - barWidth / 2} ${l.y})`} data-label={l.id}>
             <text class="name" y={small ? -23 : -31}>{t(`region.${l.id}`)}</text>
             {#if l.v}
-              {const p = $derived(power(l.v.total))}
+              {const ex = $derived(app.tab === 'exchanges' && l.v.net !== null)}
+              {const p = $derived(power(ex ? Math.abs(l.v.net!) : l.v.total))}
               <text class="big" y={small ? -5 : -7}>{p.value}<tspan class="unit" dx="3">{p.unit}</tspan></text>
-              {#each l.parts as b (b.source)}{#if b.w > 0.3}<rect x={b.x} y="0" width={Math.max(0.5, b.w - 1)} height={small ? 5 : 7} fill={fill(b.source)} />{/if}{/each}
-              <text class="net" y={small ? 18 : 23}>{balance(l.v.net)}</text>
+              {#if !ex}{#each l.parts as b (b.source)}{#if b.w > 0.3}<rect x={b.x} y="0" width={Math.max(0.5, b.w - 1)} height={small ? 5 : 7} fill={fill(b.source)} />{/if}{/each}{/if}
+              <text class="net" y={ex ? (small ? 9 : 11) : small ? 18 : 23}>{ex ? t(Math.abs(l.v.net!) < MIN_FLOW ? 'flow.balanced' : l.v.net! > 0 ? 'flow.exporting' : 'flow.importing') : balance(l.v.net)}</text>
             {:else}<text class="net" y="-7">{t('status.noData')}</text>{/if}
+          </g>
+        {/each}{/if}
+        {#each labels as l (l.id)}
+          {const fact = $derived(facts.find(x => x.id === l.id))}
+          {#if fact}
+            <g transform={`translate(${l.x - barWidth / 2} ${l.y})`} data-label={l.id}>
+              {#if discs[l.id]}<circle class="disc" cx={barWidth / 2} cy="-10" r={discs[l.id]} />{/if}
+              <text class="name" y={small ? -23 : -31}>{t(`region.${l.id}`)}</text>
+              <text class="big" y={small ? -5 : -7}>{fact.big}</text>
+              <text class="net" y={small ? 10 : 11}>{fact.small}</text>
+            </g>
+          {/if}
+        {/each}
+        {#each tanks as k (k.id)}
+          {const inside = $derived(k.side > 90)}
+          {const tx = $derived(inside ? 8 : k.side + 8)}
+          <g transform={`translate(${k.x - k.side / 2} ${k.y - k.side / 2})`} data-tank={k.id}>
+            <rect class="tank" width={k.side} height={k.side} />
+            <rect class="water" x="1.5" y={1.5 + (k.side - 3) * (1 - Math.min(100, k.pct) / 100)} width={k.side - 3} height={(k.side - 3) * Math.min(1, k.pct / 100)} />
+            <path class="wall" d={`M0 0V${k.side}H${k.side}V0`} />
+            <text class="name" x={inside ? 0 : tx} y={inside ? -8 : small ? 8 : 12}>{t(`region.${k.id}`)}</text>
+            <text class="big" x={tx} y={inside ? (small ? 20 : 30) : small ? 26 : 36}>{percent(k.pct)}</text>
+            {#if k.inflow !== null}<text class="net" x={tx} y={inside ? (small ? 35 : 48) : small ? 40 : 53}>ENA {percent(k.inflow, 0)}</text>{/if}
           </g>
         {/each}
       </g>
@@ -207,6 +276,13 @@
   .flows polygon { fill: var(--flow); }
   .flows circle { fill: var(--land); stroke: var(--flow); stroke-width: 2; pointer-events: auto; }
   .values text, .labels text { paint-order: stroke; stroke: var(--halo); stroke-width: 3.5px; stroke-linejoin: round; fill: var(--ink); }
+  .neighbours .deal { fill: var(--ink); font-weight: 600; letter-spacing: 0; paint-order: stroke; stroke: var(--abroad); stroke-width: 3px; }
+  .disc { fill: var(--r-ENE); opacity: 0.22; }
+  .tank { fill: var(--paper); }
+  .water { fill: var(--water); transform-box: fill-box; transform-origin: bottom; animation: fill 1.1s ease-out; }
+  .wall { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+  @keyframes fill { from { transform: scaleY(0); } }
+  @media (prefers-reduced-motion: reduce) { .water { animation: none; } }
   .values text { font-size: 13px; font-weight: 600; }
   .labels .name { font-size: 14px; font-weight: 600; }
   .labels .big { font-size: 25px; font-weight: 650; }

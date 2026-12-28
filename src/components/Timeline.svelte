@@ -30,7 +30,7 @@
       return { source, d };
     });
   });
-  const holes = $derived(app.drops.map(d => ({ i: slotOf(d.t) - app.grid.start, what: d.what })).filter(h => h.i >= 0 && h.i < SLOTS));
+  const holes = $derived(app.drops.filter(d => d.what !== 'day').map(d => ({ i: slotOf(d.t) - app.grid.start, what: d.what })).filter(h => h.i >= 0 && h.i < SLOTS));
   const days = $derived.by(() => {
     const out: { i: number; ms: number }[] = [];
     for (let i = 0; i < SLOTS; i++) { const ms = slotTime(app.grid.start + i); if (fmtHour(ms) === '00:00') out.push({ i, ms }); }

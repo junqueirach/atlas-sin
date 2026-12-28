@@ -10,8 +10,8 @@ await Promise.all(list.flatMap(p => [[1440, 900], [390, 844]].map(async ([width,
   page.on('console', m => m.type() === 'error' && !/ERR_|Failed to load/.test(m.text()) && bad.push(m.text()));
   if (p.endsWith('#dark')) await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await page.goto(`http://localhost:5173/${p}`);
-  await page.locator('.figures, .gap').first().waitFor({ timeout: 20000 });
-  await page.waitForTimeout(400);
+  await page.locator('.panel h2, .gap').first().waitFor({ timeout: 20000 });
+  await page.waitForTimeout(1600);
   const name = `${p.replace(/\W+/g, '_')}${width}`;
   await page.screenshot({ path: `${out}/${name}.png` });
   if (width === 390) await page.screenshot({ path: `${out}/${name}_full.png`, fullPage: true });

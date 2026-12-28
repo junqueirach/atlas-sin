@@ -13,16 +13,16 @@ export const ROUTES: Route[] = [
   { id: 'SE>J', a: [-49.6, -15.2], c: [-50.3, -11.6], b: JUNCTION, text: [14, 6], anchor: 'start' },
   { id: 'N>J', a: [-54.6, -4.6], c: [-51.0, -4.9], b: JUNCTION, text: [4, -14], anchor: 'start' },
   { id: 'J>NE', a: JUNCTION, c: [-46.4, -5.6], b: [-42.8, -5.7], text: [0, -14], anchor: 'middle' },
-  { id: 'AR', a: [-53.8, -28.4], c: [-56.2, -28.2], b: [-59.0, -29.6], text: [-4, 24], anchor: 'middle' },
-  { id: 'PY', a: [-53.8, -24.6], c: [-55.6, -23.6], b: [-57.8, -24.0], text: [0, -14], anchor: 'middle' },
-  { id: 'UY', a: [-53.6, -30.6], c: [-54.4, -32.2], b: [-55.8, -33.2], text: [14, 12], anchor: 'start' },
+  { id: 'AR', a: [-53.6, -28.4], c: [-55.8, -27.9], b: [-58.2, -28.8], text: [-4, 24], anchor: 'middle' },
+  { id: 'PY', a: [-53.4, -24.8], c: [-55.0, -24.2], b: [-56.8, -24.4], text: [0, -14], anchor: 'middle' },
+  { id: 'UY', a: [-53.8, -29.9], c: [-54.6, -30.9], b: [-55.8, -31.6], text: [14, 12], anchor: 'start' },
 ];
 
 /** Below this a line would suggest a flow that is only measurement noise. */
 export const MIN_FLOW = 50;
 
 export const valueOf = (x: Exchange, id: Route['id']): number =>
-  id === 'AR' || id === 'PY' || id === 'UY' ? x.countries[id] : x.legs[id];
+  id === 'AR' || id === 'PY' || id === 'UY' ? (x.countries[id] ?? 0) : x.legs[id];
 
 export const flowWidth = (mw: number, scale: number): number => (3 + Math.abs(mw) * 0.0017) * scale;
 

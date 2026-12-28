@@ -1,0 +1,55 @@
+name: Update data and publish
+
+on:
+  schedule:
+    # Live snapshot, off the full hour, when GitHub's queue is shorter.
+    - cron: '7,37 * * * *'
+    # Daily files. ONS rewrites them at about 13:35 to 15:10 UTC.
+    - cron: '20 15 * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      # Starts from the files the site already serves, so the history does not live in Git.
+      # A failing source is recorded in status.json and keeps its previous file.
+      - name: Update data
+        env:
+          PUBLISHED_URL: ${{ steps.pages.outputs.base_url }}
+        run: node scripts/update.ts ${{ (github.event_name == 'schedule' && github.event.schedule != '20 15 * * *') && 'live' || 'live daily' }}
+      - name: Build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

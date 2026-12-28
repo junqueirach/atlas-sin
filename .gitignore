@@ -6,3 +6,7 @@ playwright-report/
 support/probe_report.json
 *.log
 .env*
+.cache/
+# Built by the jobs and served by the site. Only the price file, fetched by hand, is kept here.
+public/data/*
+!public/data/pld.json

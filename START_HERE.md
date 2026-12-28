@@ -4,7 +4,7 @@
 2. Paste the whole of `PROMPT.md` as your first message.
 3. It first checks the data sources from your computer, then builds in five steps. It pauses once, after step 2, so you can look at the map.
 
-You need Node.js 22.12 or newer (`node -v`) and Git. A GitHub account is only needed when you publish.
+You need Node.js 22.18 or newer (`node -v`) and Git. A GitHub account is only needed when you publish.
 
 | File | What it is |
 |---|---|

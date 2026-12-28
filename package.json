@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.18"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -13,6 +13,8 @@
     "@types/d3-geo": "^3.1.1",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",
+    "hyparquet": "^1.35.3",
+    "hyparquet-compressors": "^1.1.5",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",
     "typescript": "^7.1.2",
@@ -30,6 +32,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "probe": "node scripts/probe_sources.mjs"
+    "probe": "node scripts/probe_sources.mjs",
+    "data": "node scripts/update.ts",
+    "fetch:pld": "node scripts/fetch_pld.ts"
   }
 }

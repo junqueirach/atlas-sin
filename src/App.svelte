@@ -1,10 +1,11 @@
 <script lang="ts">
   import GridMap from './components/GridMap.svelte';
+  import About from './components/About.svelte';
   import Panel from './components/Panel.svelte';
   import Timeline from './components/Timeline.svelte';
   import { fmtDay, fmtDayTime } from './lib/format.ts';
   import { lang, LANG_NAMES, LANGS, t } from './lib/i18n.ts';
-  import { app, READY, TABS } from './lib/state.svelte.ts';
+  import { app, TABS } from './lib/state.svelte.ts';
   import { site } from './site.config.ts';
 
   app.start();
@@ -17,6 +18,7 @@
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem('theme', theme); } catch { /* storage may be off */ }
   }
+  let about = $state(false);
   let copied = $state(false);
   async function share() {
     app.writeUrl();
@@ -24,8 +26,8 @@
   }
   const notice = $derived.by(() => {
     if (!app.online) return t('status.offline');
-    if (app.sample) return t('status.sample', { from: fmtDay(Date.parse(app.readings[0]!.t)), to: fmtDay(Date.parse(app.latest!.t)) });
-    if (!app.latest) return null;
+    if (app.sample && app.replay) return t('status.sample', { from: fmtDay(Date.parse(app.readings[0]!.t)), to: fmtDay(Date.parse(app.latest!.t)) });
+    if (!app.latest || !app.replay) return null;
     const late = app.delayed ? t('status.delayed', { time: fmtDayTime(Date.parse(app.latest.t)) }) : '';
     return [app.source === 'down' ? t('status.sourceDown') : '', late].filter(Boolean).join(' ') || null;
   });
@@ -37,27 +39,30 @@
     <div class="brand"><strong>{site.name}</strong><span>{t('site.tagline')}</span></div>
     <nav class="tabs" aria-label={t('a11y.views')}>
       {#each TABS as tab (tab)}
-        <button disabled={!READY.includes(tab)} aria-current={app.tab === tab ? 'page' : undefined} onclick={() => { app.tab = tab; app.writeUrl(); }}>{t(`tab.${tab}`)}</button>
+        <button aria-current={app.tab === tab ? 'page' : undefined} onclick={() => app.open(tab)}>{t(`tab.${tab}`)}</button>
       {/each}
     </nav>
     <div class="tools">
+      <button onclick={() => (about = true)}>{t('nav.about')}</button>
       <button onclick={share}>{t(copied ? 'nav.shared' : 'nav.share')}</button>
-      <button class="theme" onclick={toggleTheme} aria-label={t(theme === 'dark' ? 'nav.themeLight' : 'nav.themeDark')} title={t(theme === 'dark' ? 'nav.themeLight' : 'nav.themeDark')}>
+      <button class="theme" onclick={toggleTheme}>
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" /></svg>
+        <span>{t(theme === 'dark' ? 'nav.themeLight' : 'nav.themeDark')}</span>
       </button>
       <nav aria-label={t('nav.language')}>
         {#each LANGS as l (l)}<a href={`${import.meta.env.BASE_URL}${l}/${query}`} hreflang={l} lang={l} aria-label={LANG_NAMES[l]} aria-current={l === lang ? 'true' : undefined}>{l.toUpperCase()}</a>{/each}
       </nav>
     </div>
   </header>
-  <main>
+  <main class={app.tab === 'overview' ? '' : 'wide'}>
     <div class="stage">
       <div class="notice" role="status">{#if notice}<p>{notice}</p>{/if}</div>
       <div class="map-area"><GridMap /></div>
     </div>
     <aside><Panel /></aside>
   </main>
-  <footer><Timeline /></footer>
+  {#if app.replay}<footer><Timeline /></footer>{/if}
+  {#if about}<About onclose={() => (about = false)} />{/if}
 </div>
 
 <style>
@@ -70,14 +75,15 @@
   .tabs { display: flex; flex: 1; align-self: stretch; gap: 2px; min-width: 0; }
   .tabs button { border: 0; background: none; padding: 0 13px; border-bottom: 3px solid transparent; border-top: 3px solid transparent; white-space: nowrap; }
   .tabs button[aria-current] { border-bottom-color: var(--ink); font-weight: 650; }
-  .tabs button:disabled { color: var(--ink-3); cursor: default; }
   .tools { display: flex; align-items: center; gap: 8px; }
   .tools button { border: 0; background: none; min-height: 40px; padding: 0 8px; white-space: nowrap; }
-  .theme svg { display: block; width: 20px; height: 20px; }
+  .tools .theme { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 20px; padding: 0 14px 0 10px; }
+  .theme svg { display: block; width: 18px; height: 18px; }
   .tools nav { display: flex; }
   .tools a { padding: 9px 8px; color: var(--ink-2); text-decoration: none; }
   .tools a[aria-current] { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   main { position: relative; display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+  main.wide { grid-template-columns: 440px 1fr; }
   aside { grid-row: 1; grid-column: 1; overflow-y: auto; background: var(--paper); border-right: 1px solid var(--line); }
   .stage { grid-row: 1; grid-column: 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .map-area { flex: 1; min-height: 0; }
@@ -86,11 +92,19 @@
   @media (max-width: 760px) {
     .page { display: block; height: auto; }
     .top { flex-wrap: wrap; gap: 0 12px; padding: 6px 0 0; }
-    .brand { flex: 1; padding-left: 14px; }
+    .brand { padding-left: 14px; }
     .brand span { display: none; }
-    .tools { gap: 0; padding-right: 6px; }
+    /* Languages beside the name, buttons on a row of their own. */
+    .brand { flex: 1 0 60%; }
+    .tools { display: contents; }
+    .tools nav { order: 1; margin-right: 8px; }
+    .tools button { order: 2; }
+    .tools button:first-child { margin-left: 9px; }
+    .tools button { padding: 0 5px; font-size: 14px; }
+    .tools .theme { min-height: 36px; padding: 0 10px 0 7px; }
+    .tools a { padding: 9px 6px; }
     .tabs { order: 3; flex: 0 0 100%; overflow-x: auto; min-height: 44px; }
-    main { display: block; }
+    main, main.wide { display: block; }
     .map-area { flex: none; height: min(102vw, 62dvh); }
     .notice p { padding: 6px 14px; }
     footer { position: sticky; bottom: 0; z-index: 2; }

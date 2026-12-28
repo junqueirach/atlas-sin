@@ -25,8 +25,8 @@ export interface RegionReading {
 
 export interface Exchange {
   legs: Record<Leg, number>;
-  /** Positive = export from Brazil. */
-  countries: Record<Country, number>;
+  /** Positive = export from Brazil. null = not in the source. */
+  countries: Record<Country, number | null>;
   /** Each region's balance. Positive = export. */
   net: Record<Region, number>;
 }

@@ -62,6 +62,7 @@ Base: `https://ons-aws-prod-opendata.s3.amazonaws.com/dataset/`
 | `intercambio_nacional_ho/INTERCAMBIO_NACIONAL_{Y}` | Hourly corridor flow, actual and scheduled | 27 Dec 23:00 |
 | `intercambio_internacional_ho/INTERCAMBIO_INTERNACIONAL_{Y}` | Hourly by country | 27 Dec 23:00 |
 | `ear_subsistema_di/EAR_DIARIO_SUBSISTEMA_{Y}` | Stored energy, daily | 27 Dec |
+| `ear_reservatorio_di/EAR_DIARIO_RESERVATORIOS_{Y}` | Stored energy by reservoir, each once, with its maximum. Names match `dados_hidrologicos_di` | 26 Dec |
 | `ena_subsistema_di/ENA_DIARIO_SUBSISTEMA_{Y}` | Inflow energy, daily | 27 Dec |
 | `ear_ree_di/EAR_DIARIO_REE_{Y}` | Stored energy by equivalent reservoir | 26 Dec |
 | `dados_hidrologicos_di/DADOS_HIDROLOGICOS_RES_{Y}` | Each reservoir: level, volume, flows | 27 Dec |
@@ -96,7 +97,7 @@ Same hour, 23 Dec 2026 12:00, Southeast/Centre-West, MW:
 So in the hourly file **solar includes distributed generation, and thermal includes nuclear**. When the replay uses hourly data, merge the live categories the same way ("solar, incl. distributed", "thermal, incl. nuclear") so that nothing appears to jump. Never fill the split by assumption.
 
 Hourly against live load, 329 half-hours of 20-26 Dec 2026: the averages agree within 0.2 GW in N, NE and SE, with two exceptions.
-- **25 Dec**: the hourly file is far lower (SE load by 11 GW on average, solar by 7), in every region. The load gap is larger than the solar gap, so distributed generation alone does not explain it. Cause unknown. Until it is known, hourly rows must not fill gaps beside live rows without a check of that day.
+- **25 Dec**: the hourly file **leaves out distributed generation for the whole day**, from solar and from load alike. At noon it had 3.2 GW of solar and 36 GW of load, where the live feed had 46 (42 of it distributed) and 85. No other day of 2026 looks like it: its solar was 17% of the median of the days around it, and the next lowest day had 53%. The jobs withhold any day below 35% (`daysWithoutDistributed` in `src/data/bulk.ts`) and the page says why.
 - **South, while exporting to Argentina**: hourly load is higher and hourly net export lower, by about 0.8 GW on average for an export of 1.5 GW. So hourly load takes in part of the international exchange, not all of it. No correction is applied.
 
 Prefer the live series for demand.
@@ -104,6 +105,7 @@ Prefer the live series for demand.
 ### Trap: curtailment
 
 - `val_geracaonaorealizadaapurada` (energy not generated) is filled only in half-hours that have a reason code, and is blank otherwise. In the samples read (10 or 11 plant groups each, wind November and December, solar December) the two matched exactly, up to 27 Dec. So **blank with no reason means no curtailment, blank with a reason means missing**: count the second case and show it.
+- Checked on all plant groups, November and December 2026 (650,000 rows): no reason without a value, no value without a reason, no duplicates.
 - `val_geracaolimitada` is the limit ONS imposed, not the energy lost.
 - Unit: average MW over half an hour. Energy in MWh = value × 0.5.
 - The field reportedly exists only from January 2026. Start the series there. Do not reconstruct earlier years.

@@ -7,10 +7,13 @@ const LIVE = '**/GetBalancoEnergetico/**';
 const serve = (page: Page, file: string, ageMin: number) =>
   page.route(LIVE, r => r.fulfill({ json: { ...fixture(file), Data: iso(Date.now() - ageMin * 60e3) }, headers: { 'access-control-allow-origin': '*' } }));
 
+// The tests bring their own data: what the jobs last wrote must not matter.
+test.beforeEach(({ page }) => page.route('**/data/*.json', r => r.fulfill({ status: 404 })));
+
 const LANGS = [
-  { path: 'pt', demand: 'Carga', value: '107,4', from: 'Nordeste para Norte', export: /Exportação\s2,2/, delayed: 'Dados atrasados' },
-  { path: 'en', demand: 'Demand', value: '107.4', from: 'Northeast to North', export: /Export\s2\.2/, delayed: 'Data delayed' },
-  { path: 'es', demand: 'Demanda', value: '107,4', from: 'Nordeste a Norte', export: /Exportación\s2,2/, delayed: 'Datos con retraso' },
+  { path: 'pt', demand: 'Carga', value: '107,4', from: 'Nordeste para Norte', export: /Brasil exporta\s2,2/, delayed: 'Dados atrasados' },
+  { path: 'en', demand: 'Demand', value: '107.4', from: 'Northeast to North', export: /Brazil exports\s2\.2/, delayed: 'Data delayed' },
+  { path: 'es', demand: 'Demanda', value: '107,4', from: 'Nordeste a Norte', export: /Brasil exporta\s2,2/, delayed: 'Datos con retraso' },
 ];
 
 for (const l of LANGS) {
@@ -24,6 +27,8 @@ for (const l of LANGS) {
     await expect(panel.locator('.figures')).toContainText(l.value);
     await expect(panel).toContainText(l.from);
     await expect(panel).toContainText(l.export);
+    await expect(page.locator('[data-country=ARG]')).toHaveText(l.export);
+    await expect(page.locator('[data-country=PRY]')).toBeVisible();
     await expect(page.locator('.notice p')).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth])).toEqual([390, 390]);

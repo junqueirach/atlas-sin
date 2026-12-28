@@ -2,7 +2,8 @@ import { LIMITS } from './limits.ts';
 import { mergeSources } from './view.ts';
 import { COUNTRIES, LEGS, MERGED_SOURCES, REGIONS, type Reading } from './types.ts';
 
-export type Drop = { t: string; what: 'exchange' | 'reading'; why: string };
+/** `day`: a whole day of the hourly file, from the time given. */
+export type Drop = { t: string; what: 'exchange' | 'reading' | 'day'; why: string };
 export type Cleaned = { reading: Reading | null; drop: Drop | null };
 
 /** Checks one reading. Exchanges stand or fall together, because one false value spoils the others. */
@@ -25,7 +26,7 @@ export function clean(r: Reading, previous?: string): Cleaned {
 function exchangeProblem(r: Reading): string | null {
   const x = r.exchange!;
   for (const l of LEGS) if (Math.abs(x.legs[l]) > LIMITS.corridor) return `${l} ${Math.round(x.legs[l])} MW`;
-  for (const c of COUNTRIES) if (Math.abs(x.countries[c]) > LIMITS.country) return `${c} ${Math.round(x.countries[c])} MW`;
+  for (const c of COUNTRIES) if (Math.abs(x.countries[c] ?? 0) > LIMITS.country) return `${c} ${Math.round(x.countries[c]!)} MW`;
   for (const id of REGIONS) {
     const { total, load } = r.regions[id];
     const out = total - x.net[id] - load;

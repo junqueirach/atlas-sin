@@ -181,12 +181,6 @@
       <defs><Hatch id="hatch-map" /></defs>
       <g class="neighbours" aria-hidden="true">
         {#each neighbours.features as f (f.properties.iso3)}<path d={path(f as never)} />{/each}
-        {#each neighbours.features as f (f.properties.iso3)}
-          {const p = $derived(COUNTRY_AT[f.properties.iso3])}
-          {#if p && !(small && ['GUY', 'SUR', 'GUF', 'BOL'].includes(f.properties.iso3))}
-            {const q = $derived({ x: xy(p).x, y: xy(p).y - (small && f.properties.iso3 in TRADE ? 8 : 0) })}{const deal = $derived(trade(f.properties.iso3))}{#if q.y > 18 && q.x > 34}<text x={q.x} y={q.y}>{f.properties[`name_${lang}`]}</text>{#if deal}<text class="deal" x={q.x} y={q.y + 15} data-country={f.properties.iso3}>{deal}</text>{/if}{/if}
-          {/if}
-        {/each}
       </g>
       {#each subsystems.features as f (f.properties.id)}
         {const id = $derived(f.properties.id as Region)}
@@ -196,6 +190,14 @@
       {/each}
       <g class="states" aria-hidden="true">{#each states.features as f (f.properties.uf)}<path d={path(f as never)} />{/each}</g>
       <g class="borders" aria-hidden="true">{#each subsystems.features as f (f.properties.id)}<path class={app.area === f.properties.id ? 'on' : ''} d={path(f as never)} />{/each}</g>
+      <g class="abroad" aria-hidden="true">
+        {#each neighbours.features as f (f.properties.iso3)}
+          {const p = $derived(COUNTRY_AT[f.properties.iso3])}
+          {#if p && !(small && ['GUY', 'SUR', 'GUF', 'BOL'].includes(f.properties.iso3))}
+            {const q = $derived({ x: xy(p).x, y: xy(p).y - (small && f.properties.iso3 in TRADE ? 8 : 0) })}{const deal = $derived(trade(f.properties.iso3))}{#if q.y > 18 && q.x > 34}<text x={q.x} y={q.y}>{f.properties[`name_${lang}`]}</text>{#if deal}<text class="deal" x={q.x} y={q.y + 15} data-country={f.properties.iso3}>{deal}</text>{/if}{/if}
+          {/if}
+        {/each}
+      </g>
       {#if reading}
         <g class="guides" aria-hidden="true">
           {#each routes as { r, c } (r.id)}<path d={pathOf(c)} />{/each}
@@ -263,7 +265,7 @@
   svg, canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   canvas { pointer-events: none; }
   .neighbours path { fill: var(--abroad); stroke: var(--sea); stroke-width: 1; }
-  .neighbours text { fill: var(--ink-3); font-size: 12px; text-anchor: middle; letter-spacing: 0.04em; }
+  .abroad text { paint-order: stroke; stroke: var(--abroad); stroke-width: 2.5px; fill: var(--ink-3); font-size: 12px; text-anchor: middle; letter-spacing: 0.04em; }
   .region { fill: var(--land); cursor: pointer; outline: none; transition: fill 0.15s; }
   .region:hover, .region:focus-visible { fill: var(--land-hover); }
   .region.on { fill: var(--land-on); }
@@ -271,13 +273,13 @@
   .states path { fill: none; stroke: var(--line); stroke-width: 0.6; }
   .borders path { fill: none; stroke: var(--ink-3); stroke-width: 1.1; }
   .borders path.on { stroke: var(--ink); stroke-width: 2; }
-  .states, .borders, .flows, .guides, .values, .labels { pointer-events: none; }
+  .abroad, .states, .borders, .flows, .guides, .values, .labels { pointer-events: none; }
   .guides path { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 4; }
   .flows path { fill: none; stroke: var(--flow); }
   .flows polygon { fill: var(--flow); }
   .flows circle { fill: var(--land); stroke: var(--flow); stroke-width: 2; pointer-events: auto; }
   .values text, .labels text { paint-order: stroke; stroke: var(--halo); stroke-width: 3.5px; stroke-linejoin: round; fill: var(--ink); }
-  .neighbours .deal { fill: var(--ink); font-weight: 600; letter-spacing: 0; paint-order: stroke; stroke: var(--abroad); stroke-width: 3px; }
+  .abroad .deal { fill: var(--ink); font-weight: 600; letter-spacing: 0; paint-order: stroke; stroke: var(--abroad); stroke-width: 3px; }
   .disc { fill: var(--r-ENE); opacity: 0.22; }
   .tank { fill: var(--paper); }
   .water { fill: var(--water); transform-box: fill-box; transform-origin: bottom; animation: fill 1.1s ease-out; }

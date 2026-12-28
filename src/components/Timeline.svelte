@@ -86,7 +86,7 @@
   .when strong { display: block; font-weight: 650; }
   .when span { font-size: 13px; color: var(--ink-2); }
   .track { position: relative; flex: 1; min-width: 0; height: 84px; }
-  .track svg { position: absolute; top: 0; left: 0; background: var(--track); }
+  .track svg { position: absolute; top: 0; left: 0; width: 100%; background: var(--track); }
   line { stroke: var(--paper); stroke-width: 1; }
   .hole { fill: var(--ink); }
   .head { position: absolute; top: -4px; width: 2px; height: 72px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1.500px var(--paper); pointer-events: none; }

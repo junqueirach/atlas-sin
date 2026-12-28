@@ -184,7 +184,7 @@
         {#each neighbours.features as f (f.properties.iso3)}
           {const p = $derived(COUNTRY_AT[f.properties.iso3])}
           {#if p && !(small && ['GUY', 'SUR', 'GUF', 'BOL'].includes(f.properties.iso3))}
-            {const q = $derived(xy(p))}{const deal = $derived(trade(f.properties.iso3))}{#if q.y > 18 && q.x > 34}<text x={q.x} y={q.y}>{f.properties[`name_${lang}`]}</text>{#if deal}<text class="deal" x={q.x} y={q.y + 15} data-country={f.properties.iso3}>{deal}</text>{/if}{/if}
+            {const q = $derived({ x: xy(p).x, y: xy(p).y - (small && f.properties.iso3 in TRADE ? 8 : 0) })}{const deal = $derived(trade(f.properties.iso3))}{#if q.y > 18 && q.x > 34}<text x={q.x} y={q.y}>{f.properties[`name_${lang}`]}</text>{#if deal}<text class="deal" x={q.x} y={q.y + 15} data-country={f.properties.iso3}>{deal}</text>{/if}{/if}
           {/if}
         {/each}
       </g>

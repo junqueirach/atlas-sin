@@ -40,10 +40,22 @@ function pages(): Plugin[] {
   }];
 }
 
+/** "/pt" goes to "/pt/", as GitHub Pages does by itself. For the local servers only. */
+function slash(): Plugin {
+  const add = (server: { middlewares: { use(fn: (req: { url?: string }, res: import('node:http').ServerResponse, next: () => void) => void): unknown } }) => {
+    server.middlewares.use((req, res, next) => {
+      const [path = '', query] = (req.url ?? '').split('?');
+      if (!LANGS.some(l => path === `${base}${l}` || path === `/${l}`)) return next();
+      res.writeHead(302, { location: `${base}${path.split('/').pop()}/${query ? `?${query}` : ''}` }).end();
+    });
+  };
+  return { name: 'language-slash', configureServer: add, configurePreviewServer: add };
+}
+
 export default defineConfig({
   base,
   appType: 'mpa',
-  plugins: [pages(), svelte()],
+  plugins: [slash(), pages(), svelte()],
   build: {
     target: 'es2022',
     rollupOptions: { input: { root: resolve(root, 'index.html'), ...Object.fromEntries(LANGS.map(l => [l, resolve(root, l, 'index.html')])) } },

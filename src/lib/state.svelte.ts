@@ -1,4 +1,4 @@
-import { clean, cleanAll } from '../data/clean.ts';
+import { clean, cleanAll, type Drop } from '../data/clean.ts';
 import { DELAYED_AFTER_MS } from '../data/limits.ts';
 import { LIVE_URL, parseLive } from '../data/live.ts';
 import { gridOf, SLOTS, slotOf, slotTime } from '../data/slots.ts';
@@ -34,10 +34,15 @@ class AppState {
   now = $state(Date.now());
   readings = $state.raw<Reading[]>([]);
 
+  /** What was discarded, so that the page can say why a value is missing. */
+  drops = $state.raw<Drop[]>([]);
+
   latest = $derived(this.readings.at(-1) ?? null);
   grid = $derived(gridOf(this.readings, slotOf(this.latest?.t ?? this.now)));
   shown = $derived(this.cursor === null ? this.latest : (this.grid.rows[this.cursor - this.grid.start] ?? null));
   shownTime = $derived(this.shown ? Date.parse(this.shown.t) : slotTime(this.cursor ?? this.grid.end));
+  /** The reading of this slot arrived but was impossible, so it is not shown. */
+  discarded = $derived(!this.shown && this.drops.some(d => d.what === 'reading' && slotOf(d.t) === this.cursor));
   /** A week holding hourly rows shows the hourly file's categories throughout, so that nothing seems to jump. */
   merged = $derived(this.cursor !== null && this.grid.rows.some(r => r?.kind === 'hourly'));
   delayed = $derived(!!this.latest && this.now - Date.parse(this.latest.t) > DELAYED_AFTER_MS);
@@ -67,7 +72,10 @@ class AppState {
       const res = await fetch(LIVE_URL, { signal: AbortSignal.timeout(TIMEOUT_MS), cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const { reading, drop } = clean(parseLive(await res.json()), this.sample ? undefined : this.latest?.t);
-      if (drop) console.warn(`${drop.what} discarded at ${drop.t}: ${drop.why}`);
+      if (drop) {
+        console.warn(`${drop.what} discarded at ${drop.t}: ${drop.why}`);
+        this.drops = [...this.drops, drop];
+      }
       this.source = 'ok';
       if (!reading) return;
       this.readings = [...(this.sample ? [] : this.readings.filter(r => r.t !== reading.t)), reading];
@@ -92,6 +100,7 @@ class AppState {
       const { readings, drops } = cleanAll(parseSampleWeek(file));
       for (const d of drops) console.warn(`${d.what} discarded at ${d.t}: ${d.why}`);
       this.readings = readings;
+      this.drops = drops;
       this.sample = true;
     }
   }

@@ -13,7 +13,7 @@
   import Hatch from './Hatch.svelte';
 
   const LABELS: { id: Region; at: [number, number] }[] = [
-    { id: 'N', at: [-61.2, -4.6] }, { id: 'NE', at: [-40.2, -10.2] }, { id: 'SE', at: [-55.2, -15.4] }, { id: 'S', at: [-44.2, -28.6] },
+    { id: 'N', at: [-61.2, -4.6] }, { id: 'NE', at: [-40.2, -10.2] }, { id: 'SE', at: [-56.0, -15.4] }, { id: 'S', at: [-44.2, -28.6] },
   ];
   const COUNTRY_AT = { ARG: [-64, -34], PRY: [-59.6, -22.2], URY: [-56, -32.9], BOL: [-64.8, -17.2], PER: [-75, -10.5], COL: [-72.8, 3.6], VEN: [-65.5, 7], CHL: [-70.4, -27], GUY: [-59, 5], SUR: [-56, 4.1], GUF: [-52.4, 6.4], ECU: [-78.4, -1.5] } as Record<string, [number, number]>;
   const land = subsystems as unknown as FeatureCollection;
@@ -61,7 +61,7 @@
     const parts = v ? v.bars.map(b => { const w = span ? (b.mw / span) * barWidth : 0; const p = { source: b.source, x, w }; x += w; return p; }) : [];
     const p = xy(l.at);
     // Phones: the names are wide for the map, so two labels move clear of the flows.
-    return { ...l, x: p.x + (small ? { N: 0, NE: 2, SE: -36, S: 0 }[l.id] : 0), y: p.y, v, parts };
+    return { ...l, x: p.x + (small ? { N: 0, NE: 2, SE: -29, S: 0 }[l.id] : 0), y: p.y, v, parts };
   }) : []);
   const fill = (s: AnySource) => (s === 'dg' ? 'url(#hatch-map)' : `var(--${s})`);
   const balance = (net: number | null) => net === null ? `${t('metric.balance')}: ${t('status.noData').toLowerCase()}`

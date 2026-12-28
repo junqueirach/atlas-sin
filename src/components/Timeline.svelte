@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { SLOTS, slotTime } from '../data/slots.ts';
+  import { SLOTS, slotOf, slotTime } from '../data/slots.ts';
   import { MERGED_SOURCES, SOURCES, type AnySource } from '../data/types.ts';
   import { viewOf } from '../data/view.ts';
   import { fmtDayTime, fmtHour, fmtWeekday, powerText } from '../lib/format.ts';
@@ -30,7 +30,7 @@
       return { source, d };
     });
   });
-  const holes = $derived(app.grid.rows.flatMap((r, i) => (r && !r.exchange ? [i] : [])));
+  const holes = $derived(app.drops.map(d => ({ i: slotOf(d.t) - app.grid.start, what: d.what })).filter(h => h.i >= 0 && h.i < SLOTS));
   const days = $derived.by(() => {
     const out: { i: number; ms: number }[] = [];
     for (let i = 0; i < SLOTS; i++) { const ms = slotTime(app.grid.start + i); if (fmtHour(ms) === '00:00') out.push({ i, ms }); }
@@ -63,7 +63,7 @@
       <defs><Hatch id="hatch-time" /></defs>
       {#each areas as a (a.source)}<path d={a.d} fill={a.source === 'dg' ? 'url(#hatch-time)' : `var(--${a.source})`} />{/each}
       {#each days as d (d.i)}<line x1={(d.i / SLOTS) * width} x2={(d.i / SLOTS) * width} y1="0" y2={H} />{/each}
-      {#each holes as i (i)}<rect class="hole" x={(i / SLOTS) * width - 1} y={H - 5} width="4" height="5"><title>{t('status.flowsDropped')}</title></rect>{/each}
+      {#each holes as { i, what } (i)}<rect class="hole" x={(i / SLOTS) * width - 1} y={H - 5} width="4" height="5"><title>{t(what === 'reading' ? 'status.discarded' : 'status.flowsDropped')}</title></rect>{/each}
     </svg>
     <i class="head" style:left={`${((position + 0.5) / SLOTS) * 100}%`} aria-hidden="true"></i>
     <input type="range" min="0" max={SLOTS - 1} step="1" value={position} aria-label={t('time.last7')} aria-valuetext={spoken}

@@ -8,7 +8,7 @@ Public, static, trilingual website showing Brazil's interconnected power system 
 - **Every figure carries its source and its time.** Data arrives at different speeds (minutes, days, months), so each panel shows its own reference time.
 - **Do not blend unlike data in silence.** Live and hourly ONS data classify solar and thermal differently. PLD (price) and CMO (marginal cost) are different quantities.
 - **No bypassing.** If a source blocks access, report it. No browser impersonation, proxies or scraping round a refusal.
-- **All visible text comes from `support/i18n/*.json`** (move it into the source tree). A key missing in one language fails the build. Portuguese is the reference.
+- **All visible text comes from `src/i18n/*.json`.** A key missing in one language fails the build. Portuguese is the reference.
 - **Site name and URL live in one config file.** The current name is a placeholder. Do not use "StromAtlas".
 - **Reference projects on GitHub have no licence file.** Use them to learn facts about the data, never copy their code.
 - No analytics, cookies, external fonts or external scripts. No secrets: every source is public.

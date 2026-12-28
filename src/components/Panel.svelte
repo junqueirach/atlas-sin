@@ -21,7 +21,7 @@
 
 <section class="panel" id="panel" tabindex="-1" aria-labelledby="panel-title">
   <header>
-    <p class="question">{t(app.cursor === null && !app.delayed ? 'title.overview' : 'metric.bySource')}</p>
+    <p class="question">{t(app.cursor === null && !app.delayed ? 'title.overview' : 'time.last7')}</p>
     <h1 id="panel-title">{t(`region.${app.area}`)}</h1>
     {#if app.area !== 'BR'}<button class="link" onclick={() => app.select('BR')}>{t('region.BR')}</button>{/if}
     <p class="time">
@@ -80,7 +80,7 @@
   {:else if app.source === 'loading' && !app.latest}
     <div class="wait" aria-hidden="true"><i></i><i></i><i></i></div>
   {:else}
-    <p class="gap"><strong>{t('status.noData')}.</strong> {app.latest ? t('status.noReading') : t('status.sourceDown')}</p>
+    <p class="gap"><strong>{t('status.noData')}.</strong> {app.discarded ? t('status.discarded') : app.latest ? t('status.noReading') : t('status.sourceDown')}</p>
   {/if}
 </section>
 

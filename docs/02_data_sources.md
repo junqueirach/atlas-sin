@@ -96,7 +96,7 @@ Same hour, 23 Dec 2026 12:00, Southeast/Centre-West, MW:
 So in the hourly file **solar includes distributed generation, and thermal includes nuclear**. When the replay uses hourly data, merge the live categories the same way ("solar, incl. distributed", "thermal, incl. nuclear") so that nothing appears to jump. Never fill the split by assumption.
 
 Hourly against live load, 329 half-hours of 20-26 Dec 2026: the averages agree within 0.2 GW in N, NE and SE, with two exceptions.
-- **25 Dec**: the hourly file is far lower (SE load by 11 GW on average, solar by 7), in every region. ONS appears to have revised its distributed generation estimate for the holiday. The cause is not confirmed.
+- **25 Dec**: the hourly file is far lower (SE load by 11 GW on average, solar by 7), in every region. The load gap is larger than the solar gap, so distributed generation alone does not explain it. Cause unknown. Until it is known, hourly rows must not fill gaps beside live rows without a check of that day.
 - **South, while exporting to Argentina**: hourly load is higher and hourly net export lower, by about 0.8 GW on average for an export of 1.5 GW. So hourly load takes in part of the international exchange, not all of it. No correction is applied.
 
 Prefer the live series for demand.

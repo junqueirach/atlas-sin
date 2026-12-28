@@ -1,0 +1,135 @@
+# Data sources
+
+Status words used here:
+- **Checked** — called on 28 Dec 2026, and the address, columns and values were seen.
+- **Reported** — taken from other public projects, not checked. Verify before relying on it.
+
+Always send attribution: "Dados: ONS (CC BY 4.0)" and so on.
+
+## 1. ONS live feed — checked
+
+`https://tr.ons.org.br/Content/GetBalancoEnergetico/null` — JSON, a reading every minute or so. Browser calls from another site worked, so the page can call it directly. Poll every 60 s, only while the tab is visible.
+
+It feeds ONS's own public page but has no published documentation or stated licence, so it may change without notice. Validate the shape, and degrade gracefully.
+
+```
+Data                       "2026-12-28T11:46:00-03:00"
+sudesteECentroOeste | sul | nordeste | norte
+  geracao: total hidraulica termica eolica nuclear solar mmgd
+           (SE only) itaipu50HzBrasil itaipu60Hz
+  cargaVerificada  importacao  exportacao
+internacional: argentina paraguai uruguai
+intercambio:   internacional_sul sul_sudeste sudeste_nordeste
+               sudeste_norteFic norte_norteFic norteFic_nordeste
+```
+
+**Meaning, checked on 330 readings**
+- `total` is the sum of all its parts. It includes `mmgd` and both Itaipu fields, and hydro excludes Itaipu: add them.
+- `cargaVerificada` includes demand met by `mmgd`.
+- `total + importacao - exportacao = cargaVerificada` normally holds. In the Northeast it can be out by about 1 GW for hours on some days. The live value is still usable: do not reject for that alone.
+- `solar` can be slightly negative at night (plant own use). Show 0, keep the raw value.
+
+**Signs**
+- `a_b` positive means a sends to b. `sul_sudeste: -4654` is Southeast to South.
+- `internacional.*` positive is export from Brazil. `internacional_sul` has the opposite sign: positive is import into the South.
+- `norteFic` is a fictitious node where three corridors meet: `sudeste_norteFic + norte_norteFic = norteFic_nordeste`. Draw it as a junction, near Colinas do Tocantins (about -48.5, -8.1). Do not call it a place. `norte_norteFic` is the North's net export.
+
+**Glitches are real.** On 21 Dec 2026 at 14:30 the Northeast "exported" 113.9 GW (true value about 9). The same reading had false values above 100 GW in four of the six exchange fields, and in the South and Southeast totals, where they cancelled out and the balance still looked right. Generation and load were plausible. So check exchanges as one block:
+- If any corridor exceeds 15 GW, any country 5 GW, or any region's balance is out by more than 3 GW, discard **all** exchange values of that reading and keep generation and load.
+- If a region's generation or load exceeds SE 90, NE 50, S 45 or N 35 GW, or is negative, discard the whole reading.
+- If one source in one region exceeds its own limit (table in `src/data/limits.ts`, at least 1.5 times the highest hour of 2026), discard the whole reading.
+- Discard a reading older than the previous one.
+
+**A second glitch, found while building.** On 24 Dec 2026 at 12:31 the feed gave the Southeast 8,836 MW of wind (about 45 in the readings before and after; highest hour of 2026: 262). It raised national generation by 8.8 GW and distorted the exchanges, with the Northeast balance out by 8.8 GW. The first version of these rules, with a 10 GW balance limit, let it through. So two readings among 330 are false, not one.
+
+Highest good values that week: corridors 8.6 GW, SE generation 58 GW (the 62 noted earlier was the false reading above), NE 31, S 22, N 17. The limits leave ample room, and live in one place in the code.
+
+Record drops in the console and in the update report. Never interpolate silently.
+
+Other addresses on the same host:
+- `Get/SituacaoDosReservatorios` — checked. 41 rows, daily value. `Subsistema`, `Bacia`, `Reservatorio`, `ReservatorioValorUtil` (%), `SubsistemaValorUtil` (%), `SubsistemaMax` (MWmês), `SINEARPorcentagem` (**a fraction**, 0.614). Serra da Mesa and Três Marias appear twice.
+- `Get/Geracao_{SIN|Norte|Nordeste|SudesteECentroOeste|Sul}_{Eolica|Hidraulica|Solar|Termica|Mmgd|Nuclear}` — today's curve. Only `SIN_Eolica` was checked. Returns `{cols, rows:[{c:[{v:minute or index},{v:MW}]}]}`. Confirm what the first value means before using it.
+
+## 2. ONS bulk files — checked
+
+Base: `https://ons-aws-prod-opendata.s3.amazonaws.com/dataset/`
+
+**Browsers cannot read these from another site** (the calls failed from a test page), so they must be processed by the data jobs into small JSON files. CSV: `;` separator, `.` decimal, UTF-8. Parquet versions sit beside them and are far smaller. Folder names do not match the names on the ONS portal.
+
+| Path under base | Content | Last data seen on 28 Dec 2026 |
+|---|---|---|
+| `balanco_energia_subsistema_ho/BALANCO_ENERGIA_SUBSISTEMA_{Y}` | Hourly generation, load, net exchange | 26 Dec 23:00 |
+| `intercambio_nacional_ho/INTERCAMBIO_NACIONAL_{Y}` | Hourly corridor flow, actual and scheduled | 27 Dec 23:00 |
+| `intercambio_internacional_ho/INTERCAMBIO_INTERNACIONAL_{Y}` | Hourly by country | 27 Dec 23:00 |
+| `ear_subsistema_di/EAR_DIARIO_SUBSISTEMA_{Y}` | Stored energy, daily | 27 Dec |
+| `ena_subsistema_di/ENA_DIARIO_SUBSISTEMA_{Y}` | Inflow energy, daily | 27 Dec |
+| `ear_ree_di/EAR_DIARIO_REE_{Y}` | Stored energy by equivalent reservoir | 26 Dec |
+| `dados_hidrologicos_di/DADOS_HIDROLOGICOS_RES_{Y}` | Each reservoir: level, volume, flows | 27 Dec |
+| `cmo_tm/CMO_SEMIHORARIO_{Y}` | Marginal cost, half-hourly | 25 Dec 23:30 |
+| `restricao_coff_eolica_tm/RESTRICAO_COFF_EOLICA_{Y}_{MM}` | Wind curtailment, half-hourly by plant group | 27 Dec 23:30 |
+| `restricao_coff_fotovoltaica_tm/RESTRICAO_COFF_FOTOVOLTAICA_{Y}_{MM}` | Solar curtailment | 27 Dec 23:30 |
+| `fator_capacidade_2_di/FATOR_CAPACIDADE-2_{Y}_{MM}` | Wind and solar groups with coordinates and capacity | December file present |
+| `geracao_usina_2_ho/GERACAO_USINA-2_{Y}_{MM}` | Hourly generation by plant (58 MB a month as CSV) | 27 Dec 23:00 |
+| `capacidade-geracao/CAPACIDADE_GERACAO` | Installed units (one file, no year) | 28 Dec |
+
+On that day the files were rewritten around 13:35 UTC. ONS revises past data, so reload the whole current file each run, plus last month's for monthly files. In the first days of a year or month the new file may not exist: fall back to the previous one and join them.
+
+**Columns**
+- Balance: `id_subsistema` (`N`, `NE`, `SE`, `S`, and **`SIN`, the national total: do not add it to the others**), `din_instante`, `val_gerhidraulica`, `val_gertermica`, `val_gereolica`, `val_gersolar`, `val_carga`, `val_intercambio` (**positive is export**).
+- Exchange: `din_instante`, `id_subsistema_origem`, `id_subsistema_destino`, `val_intercambiomwmed`, `val_intercambioprogmwmed`. Values in the sample were never negative: direction is given by which region is the origin, so the pair flips between hours.
+- International: `nom_paisdestino`, `val_intercambiomwmed` (signed). Positive is export from Brazil, as in the live feed (Argentina, 162 hours, correlation 0.99). Uruguay was near zero, and Paraguay is not in the file for that week, so their sign is assumed to be the same.
+- EAR: `ear_data`, `ear_max_subsistema`, `ear_verif_subsistema_mwmes`, `ear_verif_subsistema_percentual`. National % = sum of stored / sum of maximum.
+- ENA: `ena_data`, `ena_bruta_regiao_mwmed`, `ena_bruta_regiao_percentualmlt`, and the same for `armazenavel`.
+- CMO: `din_instante`, `val_cmo` (R$/MWh).
+- Capacity factor: `nom_usina_conjunto`, `id_ons`, `nom_tipousina`, `val_latitudesecoletora`, `val_longitudesecoletora`, `val_capacidadeinstalada`.
+
+### Trap: hourly and live files classify sources differently
+
+Same hour, 23 Dec 2026 12:00, Southeast/Centre-West, MW:
+
+| | Live | Hourly file |
+|---|---|---|
+| Solar | 8,948, plus 21,784 distributed | 30,510 |
+| Thermal | 3,674, plus 1,993 nuclear | 5,551 |
+| Hydro | 14,998, plus 5,394 Itaipu | 20,765 |
+
+So in the hourly file **solar includes distributed generation, and thermal includes nuclear**. When the replay uses hourly data, merge the live categories the same way ("solar, incl. distributed", "thermal, incl. nuclear") so that nothing appears to jump. Never fill the split by assumption.
+
+Hourly against live load, 329 half-hours of 20-26 Dec 2026: the averages agree within 0.2 GW in N, NE and SE, with two exceptions.
+- **25 Dec**: the hourly file is far lower (SE load by 11 GW on average, solar by 7), in every region. ONS appears to have revised its distributed generation estimate for the holiday. The cause is not confirmed.
+- **South, while exporting to Argentina**: hourly load is higher and hourly net export lower, by about 0.8 GW on average for an export of 1.5 GW. So hourly load takes in part of the international exchange, not all of it. No correction is applied.
+
+Prefer the live series for demand.
+
+### Trap: curtailment
+
+- `val_geracaonaorealizadaapurada` (energy not generated) is filled only in half-hours that have a reason code, and is blank otherwise. In the samples read (10 or 11 plant groups each, wind November and December, solar December) the two matched exactly, up to 27 Dec. So **blank with no reason means no curtailment, blank with a reason means missing**: count the second case and show it.
+- `val_geracaolimitada` is the limit ONS imposed, not the energy lost.
+- Unit: average MW over half an hour. Energy in MWh = value × 0.5.
+- The field reportedly exists only from January 2026. Start the series there. Do not reconstruct earlier years.
+- `cod_razaorestricao`: `REL` external electrical unavailability, `CNF` reliability, `ENE` energy reasons (more supply than demand can take), `PAR` limit in the plant's access terms.
+- Use the group files listed above. The `_detail_` files hold the same energy by plant: adding both would double it.
+- State is the plant's location, region is the electrical one, and they can differ: a hydro plant in Tocantins is listed under `SE`.
+
+## 3. CCEE spot price (PLD) — checked 28 Dec 2026
+
+Dataset `pld_horario` at `https://dadosabertos.ccee.org.br`, a CKAN portal: `/api/3/action/package_show?id=pld_horario` lists one resource a year, `/api/3/action/datastore_search?resource_id=…` reads it. Columns reported: `MES_REFERENCIA` (YYYYMM), `SUBMERCADO`, `DIA`, `HORA` (0–23), `PLD_HORA` (R$/MWh). Licence reported as CC BY 4.0.
+
+- The portal is reported to refuse cloud servers, GitHub Actions included, with error 403. Do not disguise the client. Fetch with `npm run fetch:pld` from the owner's computer and commit the small result. If that is refused too, use the normal download on the dataset page.
+- Timing, checked: `pld_horario` for 2026 held every hour up to 28 Dec, the day of the check. `pld_horario_submercado` stopped at 31 Oct. Use `pld_horario`. `DIA` is text without padding, and rows run from newest to oldest.
+- From the owner's computer the portal answered a Node script that names itself, and refused plain `curl` with a block page. The page comes as HTML: treat any answer that is not JSON as a refusal, and report it.
+- Submarket names vary (`SUDESTE`, `SUDESTE/CENTRO-OESTE`). Normalise.
+- `support/sample/pld_hourly_2026-07.csv` has July 2026 (`hora,N,NE,S,SE`) for building the chart. It does not match the December sample week: never plot them together.
+
+## 4. Maps
+
+- `support/geo/` — ready to use, from Natural Earth (public domain), simplified. `states.geojson` (`uf`, `name`, `subsystem`), `subsystems.geojson` (`id`, `label_lon_lat`), `neighbours.geojson` (names in three languages, clipped at 40° S: keep the frame north of that). The original lacked French Guiana, which showed as sea: added in `src/geo/neighbours.json` from Natural Earth 1:50m map units. Regions are drawn by state. The electrical boundary does not follow state borders everywhere, which belongs in the About text.
+- Transmission lines and plants, for later: EPE WebMap (`https://gisepeprd2.epe.gov.br/WebMapEPE/`) and ANEEL SIGA (resource `2f65a1b0-19b8-4360-8238-b34ab4693d55` on `dadosabertos.aneel.gov.br`). Reported: check republication terms and geometry first.
+
+## 5. Sample data
+
+`support/sample/week_2026-12-20_26.json`: 330 real readings, about every 30 minutes, with 6 slots missing and the glitch left in. In MW, already reduced to our region ids; here `hydro` includes Itaipu and `dg` is distributed generation. In `flow`, `Nfic` is the fictitious node. `live_*_raw.json` are untouched originals.
+
+## Where the facts came from
+
+ONS files and feed read directly. Public projects read for context: `intermittentnrg/intermittent-ons-sns-sqs` (archive of the live feed), `cylindratis/luz`, `pcwaguilera/curtailment-ons`, `caissonpoint/ons-dashboard`, `Gusb1904/MVP2---Engenharia-de-Dados`, and `electricitymaps/electricitymaps-contrib` (issues 8667 and 9045, parser `ONS.py`).

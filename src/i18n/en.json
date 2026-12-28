@@ -162,7 +162,7 @@
   "about.limit.glitch": "ONS sometimes sends impossible values. They are discarded and the space is left empty.",
   "about.limit.revise": "ONS revises past data, so figures can change.",
   "about.failed": "last attempt failed",
-  "about.dropped": "{value} readings discarded",
+  "about.dropped": "readings discarded: {value}",
   "data.live": "Live reading",
   "data.archive": "Last 7 days",
   "data.balance": "Hourly balance",

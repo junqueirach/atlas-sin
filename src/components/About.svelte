@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Key } from '../lib/i18n.ts';
   import { t } from '../lib/i18n.ts';
-  import { fmtDayTime, whole } from '../lib/format.ts';
+  import { dateMs, fmtDay, fmtDayTime, whole } from '../lib/format.ts';
   import { files } from '../lib/remote.svelte.ts';
   import { site } from '../site.config.ts';
 
@@ -17,6 +17,8 @@
   ];
   const TERMS: [Key, Key][] = [['res.stored', 'res.storedHelp'], ['res.inflow', 'res.inflowHelp'], ['market.pld', 'market.pldHelp'], ['market.cmo', 'market.cmoHelp'], ['source.dg', 'source.dgNote'], ['curt.share', 'curt.shareHelp']];
   const LIMITS: Key[] = ['region.note', 'about.limit.dg', 'about.limit.hourly', 'about.limit.south', 'about.limit.glitch', 'about.limit.revise', 'flow.itaipuNote', 'flow.junction', 'curt.note'];
+  /** Reservoir data are daily: a date alone must not turn into an hour, nor into UTC. */
+  const when = (s: string): string => s.length === 10 ? fmtDay(dateMs(s)) : fmtDayTime(Date.parse(s));
   const SETS = ['live', 'archive', 'balance', 'exchanges', 'reservoirs', 'cmo', 'curtailment'] as const;
 </script>
 
@@ -25,14 +27,14 @@
     <header><h1 id="about-title">{t('nav.about')}</h1><button onclick={() => box?.close()}>{t('nav.close')}</button></header>
     <p>{site.name}. {t('about.intro')} <strong>{t('site.independent')}</strong></p>
     <h2>{t('about.sources')}</h2>
-    <ul>{#each SOURCES as s (s.text)}<li><a href={s.href} rel="noopener">{s.name}</a>: {t(s.text)}{#if s.licence} {t('about.licence')}: {s.licence}.{/if}</li>{/each}</ul>
+    <ul>{#each SOURCES as s (s.text)}<li><a href={s.href} rel="noopener">{s.name}</a>: {t(s.text)}{#if s.licence}{' '}{t('about.licence')}: {s.licence}.{/if}</li>{/each}</ul>
     <h2>{t('about.updates')}</h2>
     <table><tbody>
       {#each SETS as k (k)}
         {const s = $derived(files.status.value?.[k])}
-        <tr><th scope="row">{t(`data.${k}`)}</th><td>{s?.dataTo ? fmtDayTime(Date.parse(s.dataTo)) : t('status.noData')}{#if s && !s.ok} ({t('about.failed')}){/if}{#if s?.dropped}, {t('about.dropped', { value: whole(s.dropped) })}{/if}</td></tr>
+        <tr><th scope="row">{t(`data.${k}`)}</th><td>{s?.dataTo ? when(s.dataTo) : t('status.noData')}{#if s && !s.ok}{' '}({t('about.failed')}){/if}{#if s?.dropped}, {t('about.dropped', { value: whole(s.dropped) })}{/if}</td></tr>
       {/each}
-      <tr><th scope="row">{t('data.pld')}</th><td>{files.pld.value ? fmtDayTime(Date.parse(files.pld.value.dataTo)) : t('status.noData')}</td></tr>
+      <tr><th scope="row">{t('data.pld')}</th><td>{files.pld.value ? when(files.pld.value.dataTo) : t('status.noData')}</td></tr>
     </tbody></table>
     <h2>{t('about.terms')}</h2>
     <dl>{#each TERMS as [k, h] (k)}<dt>{t(k)}</dt><dd>{t(h)}</dd>{/each}</dl>

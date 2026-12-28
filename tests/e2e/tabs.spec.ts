@@ -27,7 +27,7 @@ const DATA: Record<string, unknown> = {
     days: ['wind', 'solar'].flatMap(p => [`${month}-03`, `${month}-04`].map(d => ({ d, p, r: 'NE', gen: 300000, lost: { ENE: 90000, REL: 10000 } }))),
     ranking: { month, groups: [{ name: 'Conj. Teste', state: 'BA', region: 'NE', p: 'wind', lost: 45000, gen: 90000 }] },
   },
-  status: { reservoirs: { dataTo: localIso(midnight - 86400e3), tried: new Date().toISOString(), ok: true } },
+  status: { reservoirs: { dataTo: day(1), tried: new Date().toISOString(), ok: true } },
 };
 
 async function serve(page: Page, data = DATA) {
@@ -100,6 +100,8 @@ test('about dialog and dark theme', async ({ page }) => {
   await page.goto('/en/');
   await page.getByRole('button', { name: 'About the data' }).click();
   await expect(page.getByRole('dialog')).toContainText('not affiliated with ONS, CCEE, ANEEL or EPE');
+  const d = new Date(midnight - 86400e3 / 2);
+  await expect(page.getByRole('row', { name: /^Reservoirs/ })).toContainText(d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'America/Sao_Paulo' }));
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Dark theme' }).click();

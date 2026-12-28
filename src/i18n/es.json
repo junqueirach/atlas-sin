@@ -162,7 +162,7 @@
   "about.limit.glitch": "El ONS a veces envía valores imposibles. Se descartan y el espacio queda vacío.",
   "about.limit.revise": "El ONS revisa datos pasados, y las cifras pueden cambiar.",
   "about.failed": "último intento fallido",
-  "about.dropped": "{value} lecturas descartadas",
+  "about.dropped": "lecturas descartadas: {value}",
   "data.live": "Lectura en vivo",
   "data.archive": "Últimos 7 días",
   "data.balance": "Balance horario",

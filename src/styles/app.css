@@ -1,0 +1,34 @@
+@font-face {
+  font-family: 'Source Sans 3';
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2') format('woff2-variations');
+}
+:root {
+  color-scheme: light;
+  --paper: #fbfaf5; --land: #f3efe2; --land-hover: #ece6d3; --land-on: #e6dfc8; --abroad: #e3e4de; --sea: #d3dee4;
+  --halo: #f3efe2; --track: #ebe8dd;
+  --ink: #22303a; --ink-2: #51606a; --ink-3: #6f7c84; --line: #cfcdc0;
+  --flow: #34444f; --on-flow: #fbfaf5; --focus: #a63a2e; --warn: #a63a2e;
+  --hydro: #2f6dc0; --wind: #129178; --solar: #b57a00; --dg: #e8bd62; --thermal: #a63a2e; --nuclear: #8a63c4;
+  --solarAll: var(--solar); --thermalAll: var(--thermal);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #17212a; --land: #2a3740; --land-hover: #33424c; --land-on: #3c4d58; --abroad: #1f2a32; --sea: #121a21;
+  --halo: #2a3740; --track: #24313a;
+  --ink: #ecebe4; --ink-2: #b3bec5; --ink-3: #8896a0; --line: #394852;
+  --flow: #d5d9d6; --on-flow: #22303a; --focus: #f0b45a; --warn: #d9695c;
+  --hydro: #4580d2; --wind: #1fa083; --solar: #c98f10; --dg: #6b5320; --thermal: #c94b3f; --nuclear: #9671d0;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; font: 15px/1.4 'Source Sans 3', system-ui, sans-serif; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Hatched: ONS estimates distributed generation. */
+.bar.hydro { background: var(--hydro); } .bar.wind { background: var(--wind); } .bar.solar { background: var(--solar); }
+.bar.thermal, .bar.thermalAll { background: var(--thermal); } .bar.nuclear { background: var(--nuclear); } .bar.solarAll { background: var(--solar); }
+.bar.dg { background: repeating-linear-gradient(45deg, var(--solar) 0 2px, var(--dg) 2px 5px); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

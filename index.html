@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>%NAME%</title>
+    <script>
+      (function () {
+        var langs = navigator.languages || [navigator.language || ''], go = 'pt';
+        for (var i = 0; i < langs.length; i++) {
+          var l = langs[i].slice(0, 2).toLowerCase();
+          if (l === 'pt' || l === 'en' || l === 'es') { go = l; break; }
+        }
+        location.replace(go + '/' + location.search);
+      })();
+    </script>
+  </head>
+  <body>
+    <p><a href="pt/">Português</a> · <a href="en/">English</a> · <a href="es/">Español</a></p>
+  </body>
+</html>

@@ -13,6 +13,7 @@ The site is static. The live feed is read by the visitor's browser; everything e
 | `plan.json` | ONS plan for yesterday, today and tomorrow, when out | every run |
 | `range.json` | past year by hour of the day: lowest, 5%, 25%, median, 75%, 95%, highest | daily |
 | `hours.json` | solar output and energy not generated, 30 days, hourly | daily |
+| `plants.json` | plants, lines, and energy lost in the last closed month | daily |
 | `demand.json` | last complete day of demand, with and without wind and solar; evening rise by month | daily |
 | `pld.json` | CCEE, by hand (`npm run fetch:pld`) | when run |
 | `status.json` | for each dataset: last data time, last try, result, readings dropped | every run |

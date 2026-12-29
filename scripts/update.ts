@@ -4,6 +4,7 @@ import { cleanAll, type Drop } from '../src/data/clean.ts';
 import { cmoRows, curtailment, dayOf, demandFile, hoursFile, planDay, rangeFile, solarHours, daysWithoutDistributed, exchangesFile, hourlyReadings, localIso, mergeArchive, priceFile, reservoirsFile, type Groups, type Row } from '../src/data/bulk.ts';
 import type { ArchiveFile, CurtailmentFile, CurtailmentHoursFile, CutRow, PlanFile } from '../src/data/files.ts';
 import { monthly } from '../src/data/summary.ts';
+import { damsOf, groupsOf, inService, linesOf, type PlantsFile } from '../src/data/plants.ts';
 import { LIVE_URL, parseLive } from '../src/data/live.ts';
 import type { Reading } from '../src/data/types.ts';
 import { AGENT, read, readYear } from './lib/ons.ts';
@@ -13,7 +14,7 @@ const asked = process.argv.slice(2);
 const now = new Date(Date.now() - 3 * 3600e3); // Brasília civil time in the UTC fields
 if (process.env.PUBLISHED_URL) { console.log('published files'); await pullPublished(process.env.PUBLISHED_URL); await reloadStatus(); }
 // A site without its daily files gets them, whatever was asked.
-const bare = !(await load('reservoirs')) || !(await load<CurtailmentFile>('curtailment'))?.months || !(await load('curtailment_hours')) || !(await load('demand')) || !(await load('hours')) || !(await load('range'));
+const bare = !(await load('reservoirs')) || !(await load<CurtailmentFile>('curtailment'))?.months || !(await load('curtailment_hours')) || !(await load('demand')) || !(await load('hours')) || !(await load('range')) || !(await load('plants'));
 const wants = (k: 'live' | 'daily'): boolean => !asked.length || asked.includes(k) || (k === 'daily' && bare);
 
 const BAL = ['id_subsistema', 'din_instante', 'val_gerhidraulica', 'val_gertermica', 'val_gereolica', 'val_gersolar', 'val_carga', 'val_intercambio'];
@@ -26,6 +27,7 @@ const recent = (rows: Row[], days: number): Row[] => {
 
 let national: Row[] | null = null, international: Row[] | null = null;
 let hourly: Reading[] | null = null;
+let closed: { month: string; groups: Groups } | null = null;
 let sun: Map<string, number> | null = null;
 const lost: Drop[] = [];
 if (wants('daily')) {
@@ -144,6 +146,7 @@ if (wants('daily')) {
         for (const [k, v] of part.byHour) if (m >= month(-2)) cut.set(k, (cut.get(k) ?? 0) + v);
         all.push(part.groups);
       }
+      if (all.length === 2 && m < month(0)) closed = { month: m, groups: new Map(all.flatMap(g => [...g])) };
       if (all.length === 2 && m < month(0) && m >= ranking.month) {
         ranking = { month: m, groups: all.flatMap(g => [...g.values()]).filter(g => g.lost > 0).sort((a, b) => b.lost - a.lost).slice(0, 15).map(g => ({ ...g, lost: Math.round(g.lost), gen: Math.round(g.gen) })) };
       }
@@ -154,5 +157,23 @@ if (wants('daily')) {
     await save('curtailment_hours', { rows: [...hours.values()].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)) } satisfies CurtailmentHoursFile);
     await save('curtailment', { dataTo, days: [...days.values()].filter(x => x.d >= month(-2)).sort(byDate), months: [...totals.values()].sort(byDate), ranking } satisfies CurtailmentFile);
     return { dataTo };
+  });
+  // Read as slowly as they change, but a daily run costs little: files that did not change are not downloaded again.
+  await job('plants', async () => {
+    const c = closed as { month: string; groups: Groups } | null;
+    if (!c) throw new Error('no closed month of curtailment');
+    const today = now.toISOString().slice(0, 10), stem = (k: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k, 1)).toISOString().slice(0, 7).replace('-', '_');
+    const wanted = async (path: string, columns: string[]) => { const r = await read(path, columns); if (!r?.length) throw new Error(`${path}: not published`); return r; };
+    const FC = ['id_ons', 'id_subsistema', 'nom_usina_conjunto', 'nom_tipousina', 'val_latitudesecoletora', 'val_longitudesecoletora', 'val_latitudepontoconexao', 'val_longitudepontoconexao', 'val_capacidadeinstalada'];
+    const units = await wanted('capacidade-geracao/CAPACIDADE_GERACAO', ['nom_tipousina', 'nom_usina', 'ceg', 'dat_entradaoperacao', 'dat_desativacao', 'val_potenciaefetiva']);
+    const dams = damsOf(await wanted('reservatorio/RESERVATORIOS', ['nom_reservatorio', 'ceg', 'id_subsistema', 'val_latitude', 'val_longitude']), units,
+      await wanted(`energia_vertida_turbinavel_ho/ENERGIA_VERTIDA_TURBINAVEL_${c.month.replace('-', '_')}`, ['nom_reservatorio', 'val_folgadegeracao', 'val_energiavertidaturbinavel']), today);
+    const factor = (k: number) => read(`fator_capacidade_2_di/FATOR_CAPACIDADE-2_${stem(k)}`, FC);
+    const groups = groupsOf((await factor(0)) ?? (await factor(-1)) ?? [], c.groups);
+    if (!groups.length || !dams.plants.length) throw new Error('plants without a place');
+    const lines = linesOf(await wanted('subestacao/SUBESTACAO', ['nom_subestacao', 'id_estado', 'val_latitude', 'val_longitude']),
+      await wanted('linha_transmissao/LINHA_TRANSMISSAO', ['id_estado_terminalde', 'id_estado_terminalpara', 'nom_subestacao_de', 'nom_subestacao_para', 'val_niveltensao_kv', 'dat_desativacao', 'dat_entradaoperacao', 'val_comprimento']), today);
+    await save('plants', { month: c.month, dataTo: today, plants: [...dams.plants, ...groups], ...lines, inService: inService(units, today), itaipuPinned: dams.itaipuPinned } satisfies PlantsFile);
+    return { dataTo: today };
   });
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { curtailment, daysWithoutDistributed, demandFile, exchangesFile, hourlyReadings, hoursFile, local, localIso, mergeArchive, planDay, pldRows, priceFile, rangeFile, reservoirsFile, solarHours, type Row } from '../../src/data/bulk.ts';
 import { clean } from '../../src/data/clean.ts';
 import { gridOf, slotOf } from '../../src/data/slots.ts';
-import { causes, cutHours, cutsBy, cutShare, daytimeShare, hourly, levelChange, monthly, placeIn, priceChange, rampOf, sumCuts } from '../../src/data/summary.ts';
+import { causes, cutHours, cutsBy, cutShare, daytimeShare, hourly, levelChange, monthly, placeIn, priceChange, rangeAt, rampOf, sumCuts } from '../../src/data/summary.ts';
 import { REGIONS, type Reading } from '../../src/data/types.ts';
 
 const T = '2026-12-23 12:00:00';
@@ -199,3 +199,9 @@ describe('plan for the day', () => {
 });
 
 it('solar by hour leaves out nothing but bad days', () => { expect(solarHours(day()).get('2026-12-23T12SE')).toBe(30500); });
+
+it('a live reading is judged between two hourly averages', () => {
+  const byHour = Array.from({ length: 24 }, (_, h) => [h * 10]);
+  expect([rangeAt(byHour, '2026-12-29T09:30:00-03:00', true), rangeAt(byHour, '2026-12-29T09:55:00-03:00', true)[0]!.toFixed(1), rangeAt(byHour, '2026-12-29T09:00:00-03:00', false)]).toEqual([[90], '94.2', [90]]);
+  expect(rangeAt(byHour, '2026-12-29T00:00:00-03:00', true)).toEqual([115]);
+});

@@ -6,7 +6,7 @@ import type { ArchiveFile, Plant, PriceFile } from '../data/files.ts';
 import type { Area, Reading } from '../data/types.ts';
 import { files, Remote } from './remote.svelte.ts';
 
-export const TABS = ['overview', 'reservoirs', 'exchanges', 'market', 'curtailment'] as const;
+export const TABS = ['overview', 'reservoirs', 'exchanges', 'market', 'curtailment', 'plants'] as const;
 export type Tab = (typeof TABS)[number];
 
 const POLL_MS = 60_000;
@@ -31,6 +31,9 @@ class AppState {
   area = $state<Area>('BR');
   /** Curtailment tab: wind, solar or both. */
   plant = $state<Plant | 'all'>('all');
+  /** Plants tab: what the dots show, and the plant chosen. */
+  plants = $state<'size' | 'lost'>('size');
+  pick = $state<string | null>(null);
   /** Slot shown in the replay. null = the latest reading. */
   cursor = $state<number | null>(null);
   playing = $state(false);
@@ -102,6 +105,7 @@ class AppState {
     if (this.tab === 'exchanges' || this.tab === 'market') void files.exchanges.load();
     if (this.tab === 'market') { void files.pld.load(); void files.cmo.load(); void files.cause.load(); }
     if (this.tab === 'curtailment') { void files.curtailment.load(); void files.hours.load(); }
+    if (this.tab === 'plants') void files.plants.load();
     if (this.tab === 'overview') { void files.demand.load(); void files.plan.load(); void files.range.load(); }
   }
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The reading on show against the same hour of the day over the past year.
   import type { RangeOf } from '../data/files.ts';
-  import { placeIn } from '../data/summary.ts';
+  import { placeIn, rangeAt } from '../data/summary.ts';
   import { CORRIDORS, viewOf } from '../data/view.ts';
   import { dateMs, fmtDay, powerText } from '../lib/format.ts';
   import { t } from '../lib/i18n.ts';
@@ -11,15 +11,14 @@
   const KEYS: RangeOf[] = ['load', 'hydro', 'wind', 'solarAll', 'thermalAll'];
   const f = $derived(files.range.value);
   const r = $derived(app.shown);
-  const hour = $derived(r ? Number(r.t.slice(11, 13)) : 0);
   const rows = $derived.by(() => {
     if (!f || !r) return [];
     const v = viewOf(r, app.area, true);
-    const out = KEYS.map(k => ({ id: k as string, name: t(k === 'load' ? 'metric.demand' : `source.${k}`), mw: k === 'load' ? v.load : v.bars.find(b => b.source === k)!.mw, q: f.areas[app.area][k][hour]! }));
+    const out = KEYS.map(k => ({ id: k as string, name: t(k === 'load' ? 'metric.demand' : `source.${k}`), mw: k === 'load' ? v.load : v.bars.find(b => b.source === k)!.mw, q: rangeAt(f.areas[app.area][k], r.t, r.kind === 'live') }));
     if (r.exchange) for (const c of CORRIDORS) {
       if (app.area !== 'BR' && c.from !== app.area && c.to !== app.area) continue;
       // Turned so that today's direction is the positive one.
-      const mw = r.exchange.legs[c.leg] * c.sign, q = f.corridors[c.id]![hour]!, back = mw < 0;
+      const mw = r.exchange.legs[c.leg] * c.sign, q = rangeAt(f.corridors[c.id]!, r.t, r.kind === 'live'), back = mw < 0;
       out.push({ id: c.id, name: t('flow.fromTo', { from: t(`region.${back ? c.to : c.from}`), to: t(`region.${back ? c.from : c.to}`) }), mw: Math.abs(mw), q: back ? q.map(x => -x).reverse() : q });
     }
     // Next to nothing all year: no range to speak of.
@@ -39,7 +38,7 @@
       </li>
     {/each}
   </ul>
-  <p class="under">{t('range.note', { hour: `${String(hour).padStart(2, '0')}:00`, from: fmtDay(dateMs(f.from)), to: fmtDay(dateMs(f.dataTo)) })}</p>
+  <p class="under">{t('range.note', { hour: r!.t.slice(11, 16), from: fmtDay(dateMs(f.from)), to: fmtDay(dateMs(f.dataTo)) })}</p>
 {/if}
 
 <style>

@@ -55,6 +55,10 @@ The question: *how much wind and solar was available but not used, where and why
 - Ranking of plant groups for the last closed month.
 - A note that these are volumes, not compensation owed.
 
+## Plants and grid
+
+Draft, to be agreed. Dams, wind and solar groups and lines of 230 kV and above. Circles show installed capacity, or the energy lost in the last closed month: turbinable spill for hydro, curtailment for wind and solar. The two are never added: ONS estimates them by different methods. Lines are straight between substations and say so. Thermal and nuclear plants have no location in the ONS files, and the page says so.
+
 ## Downloads
 
 Every chart can be saved as a table (CSV) or a picture (PNG), with source and period inside. In Portuguese and Spanish the table uses a semicolon and a decimal comma, as spreadsheets there expect.

@@ -13,6 +13,7 @@
   import { lang, t } from '../lib/i18n.ts';
   import { files } from '../lib/remote.svelte.ts';
   import { app, pldStale } from '../lib/state.svelte.ts';
+  import PlantLayer from './PlantLayer.svelte';
   import Hatch from './Hatch.svelte';
 
   const LABELS: { id: Region; at: [number, number] }[] = [
@@ -22,6 +23,11 @@
   const land = subsystems as unknown as FeatureCollection;
 
   let width = $state(0), height = $state(0);
+  let layer = $state<PlantLayer>();
+  let near = $state(false);
+  const spot = (e: MouseEvent): [number, number] => { const b = (e.currentTarget as Element).getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  /** A click on a plant is not a click on the region behind it. */
+  function choose(e: MouseEvent) { const id = layer?.find(...spot(e)); if (id && e.detail) { e.stopPropagation(); app.pick = app.pick === id ? null : id; } }
   let canvas = $state<HTMLCanvasElement>();
   const small = $derived(width < 560);
 
@@ -112,7 +118,7 @@
   });
   const describe = (id: Region) => {
     const tank = tanks.find(x => x.id === id), fact = facts.find(x => x.id === id);
-    if (!app.replay) return `${t('a11y.selectRegion', { region: t(`region.${id}`) })}. ${tank ? `${t('res.stored')} ${percent(tank.pct)}` : fact ? `${fact.big}. ${fact.small}` : t('status.noData')}`;
+    if (!app.replay) return `${t('a11y.selectRegion', { region: t(`region.${id}`) })}. ${app.tab === 'plants' ? '' : tank ? `${t('res.stored')} ${percent(tank.pct)}` : fact ? `${fact.big}. ${fact.small}` : t('status.noData')}`;
     const v = labels.find(l => l.id === id)?.v;
     return `${t('a11y.selectRegion', { region: t(`region.${id}`) })}. ${v ? `${t('metric.generation')} ${powerText(v.total)}. ${balance(v.net)}` : t('status.noData')}`;
   };
@@ -177,7 +183,7 @@
 
 <div class="map" bind:clientWidth={width} bind:clientHeight={height}>
   {#if projection && path}
-    <svg {width} {height} role="group" aria-label={t('a11y.map')}>
+    <svg {width} {height} role="group" aria-label={t('a11y.map')} style:cursor={near ? 'pointer' : undefined} onclickcapture={choose} onpointermove={e => { near = layer?.hover(...spot(e)) ?? false; }} onpointerleave={() => { near = false; layer?.leave(); }}>
       <defs><Hatch id="hatch-map" /></defs>
       <g class="neighbours" aria-hidden="true">
         {#each neighbours.features as f (f.properties.iso3)}<path d={path(f as never)} />{/each}
@@ -198,6 +204,7 @@
           {/if}
         {/each}
       </g>
+      {#if app.tab === 'plants'}<PlantLayer bind:this={layer} {xy} {scale} {small} {width} />{/if}
       {#if reading}
         <g class="guides" aria-hidden="true">
           {#each routes as { r, c } (r.id)}<path d={pathOf(c)} />{/each}

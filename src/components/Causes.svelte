@@ -19,7 +19,7 @@
 
 {#if f && c && save}
   <h2>{t('cause.title')}</h2>
-  {#if c.lowCut !== null}<p class="lead">{t('cause.lead', { cut: share(c.lowCut), hours: share(c.lowHours), limit: price(LOW_COST) })}</p>{/if}
+  {#if c.lowCut !== null}<p class="lead">{t(app.area === 'BR' ? 'cause.leadAll' : 'cause.lead', { cut: share(c.lowCut), hours: share(c.lowHours), limit: price(LOW_COST) })}</p>{/if}
   <p class="time">{t('cause.window', { days: String(c.days), from: fmtDay(Date.parse(f.start)), to: fmtDay(Date.parse(f.dataTo)) })}</p>
   <h3>{t('cause.sun')}</h3>
   <Lines label={t('chart.read', { label: t('cause.sun') })} {fmt} {ticks} height={70} fill resting={12} when={hour} lines={[{ label: t('cause.sun'), values: gw(c.sun), color: 'var(--solar)' }]} save={{ ...save, unit: 'GW', title: `${t('cause.sun')}, ${t(`region.${app.area}`)}` }} />

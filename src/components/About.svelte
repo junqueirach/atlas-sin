@@ -19,7 +19,7 @@
   const LIMITS: Key[] = ['region.note', 'about.limit.dg', 'about.limit.hourly', 'about.limit.south', 'about.limit.glitch', 'about.limit.revise', 'flow.itaipuNote', 'flow.junction', 'curt.note'];
   /** Reservoir data are daily: a date alone must not turn into an hour, nor into UTC. */
   const when = (s: string): string => s.length === 10 ? fmtDay(dateMs(s)) : fmtDayTime(Date.parse(s));
-  const SETS = ['live', 'archive', 'balance', 'demand', 'plan', 'exchanges', 'reservoirs', 'cmo', 'curtailment'] as const;
+  const SETS = ['live', 'archive', 'balance', 'demand', 'plan', 'exchanges', 'reservoirs', 'cmo', 'curtailment', 'plants'] as const;
 </script>
 
 <dialog bind:this={box} {onclose} aria-labelledby="about-title" onclick={e => { if (e.target === box) box.close(); }}>

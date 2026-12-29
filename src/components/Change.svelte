@@ -50,7 +50,7 @@
     const x = now && cutShare(now.cut), y = old && cutShare(old.cut);
     return x == null || y == null ? '' : t('change.cut', { month: fmtMonthYear(dateMs(m)), now: share(x), old: share(y), before: fmtMonthYear(dateMs(b)) });
   };
-  const line = $derived({ overview, reservoirs, exchanges, market, curtailment }[app.tab]());
+  const line = $derived({ overview, reservoirs, exchanges, market, curtailment, plants: () => '' }[app.tab]());
 </script>
 
 {#if line}<p class="change">{line}</p>{/if}

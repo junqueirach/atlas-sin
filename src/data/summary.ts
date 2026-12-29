@@ -104,6 +104,15 @@ export function causes(f: HoursFile, cmo: PriceFile, pld: PriceFile | null, area
   return { days: Math.round(hours.length / 24), sun: mean(i => sum('sun', i)), cut: mean(i => sum('cut', i)), cmo: mean(i => c[ref][i]!), pld: usePld ? mean(i => p![ref][i]!) : null, lowHours: low / (hours.length * rs.length), lowCut: lost > 0 ? lowLost / lost : null };
 }
 
+/** Hourly figures are averages centred on the half-hour. A live reading is a moment, so its range lies between two hours. */
+export function rangeAt(byHour: number[][], iso: string, live: boolean): number[] {
+  const h = Number(iso.slice(11, 13));
+  if (!live) return byHour[h]!;
+  const x = h + Number(iso.slice(14, 16)) / 60 - 0.5, i = Math.floor(x), w = x - i;
+  const a = byHour[(i + 24) % 24]!, b = byHour[(i + 1) % 24]!;
+  return a.map((v, k) => v * (1 - w) + b[k]! * w);
+}
+
 export const lastOf = (s: Series): number | null => { for (let i = s.length - 1; i >= 0; i--) if (s[i] != null) return s[i]!; return null; };
 
 /** The part of a price file between two moments, one entry per hour. Half-hours are averaged; an hour with a gap is null. */

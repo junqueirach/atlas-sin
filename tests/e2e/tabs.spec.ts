@@ -39,6 +39,9 @@ const DATA: Record<string, unknown> = {
   hours: { start: localIso(midnight - 480 * 3600e3), dataTo: localIso(midnight - 3600e3 - 48 * 3600e3), regions: each(() => ({ sun: Array.from({ length: 432 }, (_, i) => (i % 24 === 12 ? 9000 : 0)), cut: Array.from({ length: 432 }, (_, i) => (i % 24 === 12 ? 500 : 0)) })) },
   range: { from: day(365), dataTo: day(1), areas: every(() => Object.fromEntries(['load', 'hydro', 'wind', 'solarAll', 'thermalAll'].map(k => [k, Array(24).fill([0, 10, 20, 30, 40, 50, 1000])]))), corridors: Object.fromEntries(['S-SE', 'SE-NE', 'N-SE', 'N-NE'].map(c => [c, Array(24).fill([-9000, -8000, -4000, 0, 4000, 8000, 9000])])) },
   plan: { days: { [day(0)]: every(() => ({ load: Array.from({ length: 48 }, (_, i) => (i === 38 ? 110200 : 95000)), hydro: Array(48).fill(50000), renewable: Array(48).fill(40000), thermal: Array(48).fill(8000) })) } },
+  plants: { month: day(31).slice(0, 7), dataTo: day(0), linesLeftOut: 3, linesTotal: 90, itaipuPinned: 0.99, inService: { hydro: 109678, wind: 34717, solar: 22552, thermal: 33189, nuclear: 1990 },
+    lines: [{ c: 'ehv', a: [-54.6, -25.4], b: [-46, -23], n: 2 }, { c: 'dc', a: [-51.8, -3.1], b: [-46, -22], n: 1 }],
+    plants: [{ id: 'h1', name: 'Itaipu', kind: 'hydro', region: 'SE', mw: 14000, at: [-54.6, -25.4], lost: 2044000, hours: 720 }, { id: 'w1', name: 'Araçás', kind: 'wind', region: 'NE', mw: 168, at: [-42.6, -14.1], lost: 9000 }, { id: 's1', name: 'Janaúba', kind: 'solar', region: 'SE', mw: 1000, at: [-43.3, -15.8], lost: null }] },
   status: { reservoirs: { dataTo: day(1), tried: new Date().toISOString(), ok: true } },
 };
 
@@ -116,6 +119,23 @@ test('evening ramp and what changed', async ({ page }) => {
   const before = await map.getAttribute('aria-valuetext');
   await page.keyboard.press('ArrowDown');
   await expect(map).not.toHaveAttribute('aria-valuetext', before!);
+});
+
+test('plants: a circle or a name opens the plant', async ({ page }) => {
+  await serve(page);
+  await page.goto('/en/?tab=plants');
+  const panel = page.locator('#panel');
+  await expect(panel).toContainText(/33\.2\sGW of thermal/);
+  await expect(panel).toContainText('3 of 90 circuits');
+  const box = (await page.locator('.layer circle').first().boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(panel.locator('.card')).toContainText('Itaipu');
+  await expect(panel.locator('h1')).toHaveText('Brazil');
+  await panel.getByRole('button', { name: /Janaúba/ }).click();
+  await expect(panel.locator('.card')).toContainText('no data', { ignoreCase: true });
+  await panel.getByRole('button', { name: 'Unused energy' }).click();
+  await expect(panel).toContainText(/2\.0\sTWh.*Itaipu: 100%/);
+  await expect(panel).toContainText('not added together');
 });
 
 test('a chart can be saved as a table and as a picture', async ({ page }) => {

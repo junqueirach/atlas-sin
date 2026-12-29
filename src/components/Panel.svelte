@@ -5,6 +5,7 @@
   import ExchangesPanel from './ExchangesPanel.svelte';
   import MarketPanel from './MarketPanel.svelte';
   import OverviewPanel from './OverviewPanel.svelte';
+  import PlantsPanel from './PlantsPanel.svelte';
   import ReservoirsPanel from './ReservoirsPanel.svelte';
 
   const question = $derived(app.tab !== 'overview' ? t(`title.${app.tab}`) : app.cursor === null && !app.delayed ? t('title.overview') : t('time.last7'));
@@ -20,5 +21,6 @@
   {:else if app.tab === 'reservoirs'}<ReservoirsPanel />
   {:else if app.tab === 'exchanges'}<ExchangesPanel />
   {:else if app.tab === 'market'}<MarketPanel />
+  {:else if app.tab === 'plants'}<PlantsPanel />
   {:else}<CurtailmentPanel />{/if}
 </section>

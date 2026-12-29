@@ -4,7 +4,7 @@
   import { energyText, share } from '../lib/format.ts';
   import { t } from '../lib/i18n.ts';
 
-  let { label, rows, when, ticks, height = 110 }: { label: string; rows: { d: string; cut: Cut }[]; when: (d: string) => string; ticks: { i: number; label: string }[]; height?: number } = $props();
+  let { label, rows, when, ticks, mark = null, height = 110 }: { label: string; rows: { d: string; cut: Cut }[]; when: (d: string) => string; ticks: { i: number; label: string }[]; mark?: { i: number; label: string } | null; height?: number } = $props();
   let width = $state(0);
   let at = $state<number | null>(null);
   const peak = $derived(Math.max(1, ...rows.map(r => r.cut.lost)));
@@ -22,6 +22,7 @@
   <svg {width} height={height + 18} aria-hidden="true">
     <line x1="0" x2={width} y1={height} y2={height} />
     {#each rows as r, i (r.d)}{#each parts(r.cut) as p (p.r)}<rect x={i * step} y={p.y} width={Math.max(0.8, step - gap)} height={Math.max(0.3, p.h - (p.h > 3 ? 1 : 0))} fill={`var(--r-${p.r})`} opacity={at === null || at === i ? 1 : 0.45} />{/each}{/each}
+    {#if mark}<line class="mark" x1={mark.i * step} x2={mark.i * step} y1="0" y2={height} /><text x={mark.i * step - 5} y="11" text-anchor="end">{mark.label}</text>{/if}
     {#each ticks as k (k.i)}<text x={k.i * step} y={height + 14}>{k.label}</text>{/each}
   </svg>
   <input type="range" min="0" max={Math.max(0, rows.length - 1)} value={index} aria-label={label} aria-valuetext={spoken}
@@ -35,6 +36,7 @@
   .plot { position: relative; margin-bottom: 8px; }
   svg { position: absolute; inset: 0; width: 100%; }
   line { stroke: var(--ink-3); }
+  .mark { stroke: var(--ink-2); stroke-dasharray: 3 3; }
   text { font-size: 12px; fill: var(--ink-2); }
   input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: crosshair; touch-action: pan-y; }
   .plot:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }

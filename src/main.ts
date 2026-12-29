@@ -10,7 +10,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       await navigator.serviceWorker.register(`${base}sw.js`);
       const worker = (await navigator.serviceWorker.ready).active;
       const seen = performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin));
-      const data = ['reservoirs', 'exchanges', 'cmo', 'pld', 'curtailment', 'status'].map(n => `${location.origin}${base}data/${n}.json`);
+      const data = ['reservoirs', 'exchanges', 'cmo', 'pld', 'curtailment', 'curtailment_hours', 'demand', 'status'].map(n => `${location.origin}${base}data/${n}.json`);
       worker?.postMessage([...new Set([location.origin + location.pathname, ...seen, ...data])]);
     } catch (e) { console.warn('offline copy:', e); }
   });

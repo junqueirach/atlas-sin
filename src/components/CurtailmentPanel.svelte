@@ -1,11 +1,13 @@
 <script lang="ts">
   import { REASONS, type Plant } from '../data/files.ts';
-  import { cutsBy, cutShare, sumCuts } from '../data/summary.ts';
+  import { cutHours, cutsBy, cutShare, daytimeShare, sumCuts } from '../data/summary.ts';
   import { REGIONS } from '../data/types.ts';
   import { dateMs, energyText, fmtDay, fmtDayShort, fmtMonth, fmtMonthYear, share, whole } from '../lib/format.ts';
   import { t } from '../lib/i18n.ts';
   import { files } from '../lib/remote.svelte.ts';
   import { app } from '../lib/state.svelte.ts';
+  import Change from './Change.svelte';
+  import HeatMap from './HeatMap.svelte';
   import NoFile from './NoFile.svelte';
   import ReasonBars from './ReasonBars.svelte';
   import Term from './Term.svelte';
@@ -16,12 +18,23 @@
   const closed = $derived(f ? f.days.filter(d => d.d.startsWith(month)) : []);
   const head = $derived(sumCuts(closed, app.area, plant));
   const days = $derived(f ? cutsBy(f.days, 10, app.area, plant).slice(-60) : []);
-  const months = $derived(f ? cutsBy(f.days, 7, app.area, plant) : []);
+  const months = $derived(f ? cutsBy(f.months, 7, app.area, plant) : []);
+  const from = (p: Plant) => f?.months.reduce((a, m) => (m.p === p && m.d < a ? m.d : a), '9999') ?? '';
+  /** Where solar joins the chart: the totals before it are wind only. */
+  const joined = $derived(plant === 'all' ? months.findIndex(m => m.d === from('solar')) : -1);
+  const years = $derived((f ? cutsBy(f.months, 4, app.area, plant) : []).map(y => {
+    const own = months.filter(m => m.d.startsWith(y.d)), a = own[0]!.d, b = own.at(-1)!.d;
+    const span = own.length === 12 && !unfinished(b) ? '' : a === b ? fmtMonth(dateMs(a)) : `${fmtMonth(dateMs(a))}–${fmtMonth(dateMs(b))}`;
+    return { ...y, span, windOnly: plant === 'all' && b < from('solar'), mixed: plant === 'all' && a < from('solar') && b >= from('solar') };
+  }));
+  const topYear = $derived(Math.max(1, ...years.map(y => y.cut.lost)));
   const reasons = $derived(REASONS.filter(r => months.some(m => m.cut.by[r] > 0)));
   const missing = $derived(months.reduce((s, m) => s + m.cut.missing, 0));
   const byRegion = $derived(REGIONS.map(r => ({ r, cut: sumCuts(closed, r, plant) })).filter(x => x.cut.gen > 0));
   const top = $derived(Math.max(1, ...byRegion.map(x => x.cut.lost)));
   const ranking = $derived((f?.ranking.groups ?? []).filter(g => (app.area === 'BR' || g.region === app.area) && (plant === 'all' || g.p === plant)));
+  const heat = $derived(files.hours.value ? cutHours(files.hours.value.rows, app.area, plant) : []);
+  const daytime = $derived(daytimeShare(heat.find(h => h.d === month)?.mw ?? []));
   const options: (Plant | 'all')[] = ['all', 'wind', 'solar'];
   const unfinished = (d: string) => d === f!.dataTo.slice(0, 7);
 </script>
@@ -36,18 +49,31 @@
       <div><dt>{t('curt.notGenerated')}</dt><dd>{energyText(head.lost)}</dd></div>
       <div><dt><Term label={t('curt.share')} help={t('curt.shareHelp')} /></dt><dd>{share(cutShare(head)!)}</dd></div>
     </dl>
+    <Change />
     <h2>{t('curt.byReason')}</h2>
     <ul class="rows">
       {#each reasons as r (r)}<li><span><i style:background={`var(--r-${r})`}></i>{t(`curt.${r}`)}{#if r !== 'unknown'}&nbsp;<em>{r}</em>{/if}</span><span class="mw">{energyText(head.by[r])}</span></li>{/each}
     </ul>
   {:else}<p class="gap">{t('status.noData')}</p>{/if}
 
+  {#if heat.length}
+    <h2>{t('curt.hours')}</h2>
+    {#if daytime !== null}<p class="lead">{t('curt.daytime', { month: fmtMonthYear(dateMs(month)), value: share(daytime) })}</p>{/if}
+    <p class="time">{t('curt.hoursNote')}</p>
+    <HeatMap label={t('chart.read', { label: t('curt.hours') })} rows={heat} />
+  {/if}
+
   <h2>{t('curt.daily')}</h2>
   <p class="time">{t('status.dataTo', { date: fmtDay(Date.parse(f.dataTo)) })}</p>
   <ReasonBars label={t('chart.read', { label: t('curt.daily') })} rows={days} when={d => fmtDay(dateMs(d))} ticks={days.flatMap((d, i) => (i % 15 === 0 && i < 55 ? [{ i, label: fmtDayShort(dateMs(d.d)) }] : []))} />
 
   <h2>{t('curt.monthly')}</h2>
-  <ReasonBars label={t('chart.read', { label: t('curt.monthly') })} rows={months} when={d => fmtMonthYear(dateMs(d)) + (unfinished(d) ? ` (${t('curt.partial')})` : '')} ticks={months.map((m, i) => ({ i, label: fmtMonth(dateMs(m.d)).slice(0, 3) }))} />
+  <ReasonBars label={t('chart.read', { label: t('curt.monthly') })} rows={months} when={d => fmtMonthYear(dateMs(d)) + (unfinished(d) ? ` (${t('curt.partial')})` : '')} mark={joined > 0 ? { i: joined, label: t('curt.solarFrom') } : null} ticks={months.flatMap((m, i) => (m.d.endsWith('-01') ? [{ i, label: m.d.slice(0, 4) }] : []))} />
+
+  <h2>{t('curt.yearly')}</h2>
+  <ul class="meters">
+    {#each years as y (y.d)}<li><span>{y.d} <em>{share(cutShare(y.cut) ?? 0)}{#if y.span}, {y.span}{/if}{#if y.windOnly}, {t('curt.windOnly')}{:else if y.mixed}, {t('curt.solarPart')}{/if}</em></span><span class="mw">{energyText(y.cut.lost)}</span><span class="track"><span class="bar" style:background="var(--ink-2)" style:width={`${(y.cut.lost / topYear) * 100}%`}></span></span></li>{/each}
+  </ul>
 
   {#if app.area === 'BR'}
     <h2>{t('curt.byRegion')}</h2>
@@ -72,6 +98,7 @@
 {:else}<NoFile file={files.curtailment} />{/if}
 
 <style>
+  .lead { margin: 0; }
   .choice { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
   .choice button { border: 1px solid var(--ink-3); background: none; border-radius: 18px; padding: 0 12px; min-height: 36px; }
   .choice [aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }

@@ -4,6 +4,8 @@
   import { MIN_FLOW } from '../lib/flows.ts';
   import { fmtDayTime, power, powerText, share } from '../lib/format.ts';
   import { t } from '../lib/i18n.ts';
+  import Change from './Change.svelte';
+  import Ramp from './Ramp.svelte';
   import { app } from '../lib/state.svelte.ts';
 
   const r = $derived(app.shown);
@@ -32,6 +34,7 @@
       <div><dt>{t('metric.generation')}</dt><dd>{power(v.total).value}<small>{power(v.total).unit}</small></dd></div>
       <div><dt>{t('metric.renewable')}</dt><dd>{v.renewable === null ? t('status.noData') : share(v.renewable)}</dd></div>
     </dl>
+    <Change />
 
     <h2>{t('metric.bySource')}</h2>
     <ul class="bars">
@@ -43,6 +46,8 @@
         </li>
       {/each}
     </ul>
+
+    <Ramp />
 
     <h2>{t('flow.title')}</h2>
     {#if flows}

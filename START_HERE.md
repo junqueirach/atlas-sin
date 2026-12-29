@@ -20,6 +20,6 @@ You need Node.js 22.18 or newer (`node -v`) and Git. A GitHub account is only ne
 | `scripts/probe_sources.mjs` | Checks every data source from your computer |
 
 Decisions left to you, none of which block the build:
-- **Name.** "Atlas SIN" is a placeholder. It sits in one config file.
+- **Name.** "Atlas SIN", chosen by the owner. It sits in one config file.
 - **Domain.** The first version can go live on a free address.
 - **Price data.** See "CCEE" in `docs/02_data_sources.md`: it may need a refresh from your own computer.

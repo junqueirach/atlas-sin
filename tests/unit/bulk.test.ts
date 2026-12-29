@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { curtailment, daysWithoutDistributed, exchangesFile, hourlyReadings, local, localIso, mergeArchive, pldRows, priceFile, reservoirsFile, type Row } from '../../src/data/bulk.ts';
+import { curtailment, daysWithoutDistributed, demandFile, exchangesFile, hourlyReadings, local, localIso, mergeArchive, pldRows, priceFile, reservoirsFile, type Row } from '../../src/data/bulk.ts';
 import { clean } from '../../src/data/clean.ts';
 import { gridOf, slotOf } from '../../src/data/slots.ts';
-import { cutShare, hourly, sumCuts } from '../../src/data/summary.ts';
+import { cutHours, cutsBy, cutShare, daytimeShare, hourly, levelChange, monthly, priceChange, rampOf, sumCuts } from '../../src/data/summary.ts';
 import { REGIONS, type Reading } from '../../src/data/types.ts';
 
 const T = '2026-12-23 12:00:00';
@@ -106,5 +106,54 @@ describe('curtailment', () => {
     expect(cutShare(sumCuts(days, 'BR', 'all'))).toBe(0.25);
     expect(sumCuts(days, 'S', 'all').lost).toBe(0);
     expect(groups.get('X')!.lost).toBe(50);
+  });
+  it('gives the same totals by month as by day', () => {
+    const d = (d: string, ENE: number) => ({ d, p: 'wind' as const, r: 'NE' as const, gen: 10, lost: { ENE }, missing: 1 });
+    const days = [d('2025-12-30', 5), d('2025-12-31', 7), d('2026-01-01', 9)];
+    expect(monthly(days)).toEqual([{ ...d('2025-12', 12), gen: 20, missing: 2 }, d('2026-01', 9)]);
+    expect(sumCuts(monthly(days), 'BR', 'all')).toEqual(sumCuts(days, 'BR', 'all'));
+    expect(cutsBy(monthly(days), 4, 'BR', 'all').map(y => [y.d, y.cut.lost])).toEqual([['2025', 12], ['2026', 9]]);
+  });
+});
+
+describe('evening ramp', () => {
+  // Demand 1,000 a region; sun from 08:00 to 16:00; one more hour of demand at 19:00.
+  const row = (d: string, h: number, id: string, sun = 600): Row => ({ id_subsistema: id, din_instante: `${d} ${String(h).padStart(2, '0')}:00:00`, val_gereolica: 100, val_gersolar: h >= 8 && h <= 16 ? sun : 0, val_carga: h === 19 ? 1500 : 1000 });
+  const day = (d: string, sun?: number) => Array.from({ length: 24 }, (_, h) => [...REGIONS, 'SIN'].map(id => row(d, h, id, sun))).flat();
+  const dates = Array.from({ length: 8 }, (_, i) => `2026-11-${String(20 + i)}`);
+  it('takes the last whole day, leaves out the national row, and finds the rise', () => {
+    const f = demandFile([...dates.flatMap(d => day(d)), row('2026-11-28', 0, 'SE')]);
+    expect(f.dataTo).toBe('2026-11-27');
+    expect(f.day.BR.load[12]).toBe(4000);
+    expect(f.day.BR.rest[12]).toBe(1200);
+    expect(rampOf(f.day.S.rest)).toEqual({ from: 8, to: 19, rise: 1100 });
+    expect(f.ramps.BR).toEqual([4400]);
+    expect(f.mean.S[1]).toBe(f.mean.S[0]);
+  });
+  it('leaves out a day without distributed generation', () => {
+    expect(demandFile([...dates.flatMap(d => day(d)), ...day('2026-11-28', 50)]).dataTo).toBe('2026-11-27');
+  });
+  it('compares with nothing when the day a week before is absent', () => {
+    expect(demandFile(dates.slice(1).flatMap(d => day(d))).mean.BR[1]).toBeNull();
+  });
+});
+
+describe('changes', () => {
+  it('levels: a week before, across the new year, and the same day last year', () => {
+    const old = Array.from({ length: 365 }, (_, i) => i / 10);
+    expect(levelChange({ 2025: old, 2026: [...Array(9).fill(40), 50] })).toEqual({ now: 50, week: 10, year: 50 - 0.9, before: '2025' });
+    expect(levelChange({ 2025: old, 2026: [40, 41] })!.week).toBeCloseTo(41 - 35.9);
+  });
+  it('prices: the last day against the seven before, and nothing if an hour is missing', () => {
+    const p = (s: (number | null)[]) => ({ start: '', dataTo: '', stepMin: 60, regions: { N: s, NE: s, SE: s, S: s } });
+    expect(priceChange(p([...Array(168).fill(50), ...Array(24).fill(80)]), 'SE')).toEqual({ day: 80, week: 50 });
+    expect(priceChange(p([...Array(167).fill(50), null, ...Array(24).fill(80)]), 'SE')).toBeNull();
+  });
+  it('hours lost: average power per hour of the day', () => {
+    const at = (h: string, d: string): Row => ({ id_subsistema: 'NE', id_estado: 'BA', nom_usina: 'X', id_ons: 'X', din_instante: `2026-11-${d} ${h}`, val_geracao: 1, cod_razaorestricao: 'ENE', val_geracaonaorealizadaapurada: 300 });
+    const { hours } = curtailment([at('10:00:00', '01'), at('10:30:00', '01'), at('20:00:00', '02'), at('20:30:00', '02')], 'wind');
+    const [m] = cutHours(hours, 'BR', 'all');
+    expect([m!.mw[10], m!.mw[20], m!.mw[11]]).toEqual([150, 150, 0]);
+    expect(daytimeShare(m!.mw)).toBe(0.5);
   });
 });

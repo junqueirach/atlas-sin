@@ -1,8 +1,9 @@
 // Builds public/data. Usage: node scripts/update.ts [live] [daily]   (both when none is given)
 //   PUBLISHED_URL  address of the site, to start from the files it serves instead of the local ones
 import { cleanAll, type Drop } from '../src/data/clean.ts';
-import { cmoRows, curtailment, dayOf, daysWithoutDistributed, exchangesFile, hourlyReadings, localIso, mergeArchive, priceFile, reservoirsFile, type Groups, type Row } from '../src/data/bulk.ts';
-import type { ArchiveFile, CurtailmentFile } from '../src/data/files.ts';
+import { cmoRows, curtailment, dayOf, demandFile, daysWithoutDistributed, exchangesFile, hourlyReadings, localIso, mergeArchive, priceFile, reservoirsFile, type Groups, type Row } from '../src/data/bulk.ts';
+import type { ArchiveFile, CurtailmentFile, CurtailmentHoursFile, CutRow } from '../src/data/files.ts';
+import { monthly } from '../src/data/summary.ts';
 import { LIVE_URL, parseLive } from '../src/data/live.ts';
 import type { Reading } from '../src/data/types.ts';
 import { AGENT, read, readYear } from './lib/ons.ts';
@@ -12,7 +13,7 @@ const asked = process.argv.slice(2);
 const now = new Date(Date.now() - 3 * 3600e3); // Brasília civil time in the UTC fields
 if (process.env.PUBLISHED_URL) { console.log('published files'); await pullPublished(process.env.PUBLISHED_URL); await reloadStatus(); }
 // A site without its daily files gets them, whatever was asked.
-const bare = !(await load('reservoirs')) || !(await load('curtailment'));
+const bare = !(await load('reservoirs')) || !(await load<CurtailmentFile>('curtailment'))?.months || !(await load('curtailment_hours')) || !(await load('demand'));
 const wants = (k: 'live' | 'daily'): boolean => !asked.length || asked.includes(k) || (k === 'daily' && bare);
 
 const BAL = ['id_subsistema', 'din_instante', 'val_gerhidraulica', 'val_gertermica', 'val_gereolica', 'val_gersolar', 'val_carga', 'val_intercambio'];
@@ -29,8 +30,8 @@ const lost: Drop[] = [];
 if (wants('daily')) {
   await job('exchanges', async () => {
     [national, international] = (await Promise.all([
-      readYear('intercambio_nacional_ho/INTERCAMBIO_NACIONAL', NAT, now, 12), readYear('intercambio_internacional_ho/INTERCAMBIO_INTERNACIONAL', INT, now, 12),
-    ])).map(r => recent(r, 14)) as [Row[], Row[]];
+      readYear('intercambio_nacional_ho/INTERCAMBIO_NACIONAL', NAT, now, 20), readYear('intercambio_internacional_ho/INTERCAMBIO_INTERNACIONAL', INT, now, 20),
+    ])).map(r => recent(r, 20)) as [Row[], Row[]];
     const file = exchangesFile(national, international);
     await save('exchanges', file);
     return { dataTo: file.dataTo };
@@ -42,6 +43,12 @@ if (wants('daily')) {
     hourly = hourlyReadings(balance, national ?? [], international ?? [], localIso(Date.now() - 11 * 86400e3)).filter(r => !partial.includes(dayOf(r.t)));
     if (!hourly.length) throw new Error('no complete hour');
     return { dataTo: hourly.at(-1)!.t };
+  });
+  await job('demand', async () => {
+    const rows = await readYear('balanco_energia_subsistema_ho/BALANCO_ENERGIA_SUBSISTEMA', BAL.filter(c => !/hidraulica|termica|intercambio/.test(c)), now, 366);
+    const file = demandFile(rows);
+    await save('demand', file);
+    return { dataTo: file.dataTo };
   });
 }
 
@@ -91,23 +98,30 @@ if (wants('daily')) {
     return { dataTo: file.dataTo };
   });
   await job('curtailment', async () => {
-    const FIRST = '2026-01'; // the field for energy not generated starts here
+    const FIRST = { wind: '2021-10', solar: '2024-04' }; // first file ONS publishes for each
     const columns = ['id_subsistema', 'id_estado', 'nom_usina', 'id_ons', 'din_instante', 'val_geracao', 'cod_razaorestricao', 'val_geracaonaorealizadaapurada'];
     const month = (off: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + off, 1)).toISOString().slice(0, 7);
     const held = await load<CurtailmentFile>('curtailment');
     const days = new Map((held?.days ?? []).map(d => [d.d + d.p + d.r, d]));
-    const have = new Set((held?.days ?? []).map(d => d.d.slice(0, 7)));
+    const totals = new Map((held?.months ?? []).map(m => [m.d + m.p + m.r, m]));
+    const heldHours = await load<CurtailmentHoursFile>('curtailment_hours');
+    const hours = new Map((heldHours?.rows ?? []).map(m => [m.d + m.p + m.r, m]));
+    const timed = new Set((heldHours?.rows ?? []).map(m => m.d + m.p));
+    const have = new Set((held?.months ?? []).map(m => m.d + m.p).filter(k => timed.has(k)));
     const months: string[] = [];
-    // ONS revises: this month and the last are always read again. Older months only if absent.
-    for (let k = 0; month(k) >= FIRST; k--) if (k >= -1 || !have.has(month(k))) months.unshift(month(k));
+    for (let k = 0; month(k) >= FIRST.wind; k--) months.unshift(month(k));
     let ranking = held?.ranking ?? { month: '', groups: [] }, dataTo = '';
     for (const m of months) {
       const all: Groups[] = [];
       for (const [stem, p] of [['restricao_coff_eolica_tm/RESTRICAO_COFF_EOLICA', 'wind'], ['restricao_coff_fotovoltaica_tm/RESTRICAO_COFF_FOTOVOLTAICA', 'solar']] as const) {
+        // ONS revises: this month and the two before are always read again. Older months only if absent.
+        if (m < FIRST[p] || (m < month(-2) && have.has(m + p))) continue;
         const rows = await read(`${stem}_${m.replace('-', '_')}`, columns);
         if (!rows) { console.log(`  ${m} ${p}: not published`); continue; }
         const part = curtailment(rows, p);
         for (const d of part.days) days.set(d.d + d.p + d.r, d);
+        for (const x of monthly(part.days)) totals.set(x.d + x.p + x.r, x);
+        for (const x of part.hours) hours.set(x.d + x.p + x.r, x);
         if (part.dataTo > dataTo) dataTo = part.dataTo;
         all.push(part.groups);
       }
@@ -115,8 +129,10 @@ if (wants('daily')) {
         ranking = { month: m, groups: all.flatMap(g => [...g.values()]).filter(g => g.lost > 0).sort((a, b) => b.lost - a.lost).slice(0, 15).map(g => ({ ...g, lost: Math.round(g.lost), gen: Math.round(g.gen) })) };
       }
     }
+    const byDate = (a: CutRow, b: CutRow) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
     if (!days.size || !dataTo) throw new Error('no curtailment file could be read');
-    await save('curtailment', { dataTo, days: [...days.values()].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)), ranking } satisfies CurtailmentFile);
+    await save('curtailment_hours', { rows: [...hours.values()].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)) } satisfies CurtailmentHoursFile);
+    await save('curtailment', { dataTo, days: [...days.values()].filter(x => x.d >= month(-2)).sort(byDate), months: [...totals.values()].sort(byDate), ranking } satisfies CurtailmentFile);
     return { dataTo };
   });
 }

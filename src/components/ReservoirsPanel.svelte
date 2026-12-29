@@ -6,6 +6,7 @@
   import { locale, t } from '../lib/i18n.ts';
   import { files } from '../lib/remote.svelte.ts';
   import { app } from '../lib/state.svelte.ts';
+  import Change from './Change.svelte';
   import Lines from './Lines.svelte';
   import NoFile from './NoFile.svelte';
   import Term from './Term.svelte';
@@ -38,6 +39,7 @@
   <p class="hero">{percent(pct!)}</p>
   <p class="herolabel"><Term label={t('res.stored')} help={t('res.storedHelp')} /></p>
   <p class="time">{app.area === 'BR' ? t('res.weighted') : t('res.capacityShare', { value: share(f.regions[app.area].max / total) })}</p>
+  <Change />
 
   {#if app.area === 'BR'}
     <h2>{t('res.byRegion')}</h2>

@@ -1,5 +1,6 @@
 // Turns rows of the ONS bulk files into the page's files. Pure functions: no network, no disk.
-import type { CurtailmentFile, ExchangesFile, Plant, PriceFile, Reason, ReservoirsFile, Series } from './files.ts';
+import { rampOf } from './summary.ts';
+import type { CurtailmentFile, CutHours, DemandFile, ExchangesFile, Plant, PriceFile, Reason, ReservoirsFile, Series } from './files.ts';
 import { REGIONS, type Area, type Reading, type Region } from './types.ts';
 
 export type Row = Record<string, unknown>;
@@ -125,6 +126,40 @@ export function daysWithoutDistributed(balance: Row[]): string[] {
   });
 }
 
+/** Hour-by-hour demand and what wind and solar leave of it. Days with an hour missing, or without distributed generation, are left out. */
+export function demandFile(balance: Row[]): DemandFile {
+  const AREAS: Area[] = ['BR', ...REGIONS];
+  const bad = new Set(daysWithoutDistributed(balance));
+  const days = new Map<string, { n: number; load: Record<Area, number[]>; rest: Record<Area, number[]> }>();
+  const blank = () => Object.fromEntries(AREAS.map(a => [a, Array<number>(24).fill(0)])) as Record<Area, number[]>;
+  for (const r of balance) {
+    const id = region(r.id_subsistema), load = number(r.val_carga);
+    if (!id || load === null) continue;
+    const t = local(r.din_instante), d = dayOf(t), h = Number(t.slice(11, 13));
+    if (bad.has(d)) continue;
+    let x = days.get(d);
+    if (!x) days.set(d, (x = { n: 0, load: blank(), rest: blank() }));
+    x.n++;
+    const rest = load - (number(r.val_gereolica) ?? 0) - (number(r.val_gersolar) ?? 0);
+    for (const a of [id, 'BR'] as const) { x.load[a][h]! += load; x.rest[a][h]! += rest; }
+  }
+  const whole = [...days].filter(([, x]) => x.n === 24 * REGIONS.length).sort(([a], [b]) => (a < b ? -1 : 1));
+  if (!whole.length) throw new Error('no complete day');
+  const [dataTo, end] = whole.at(-1)!;
+  const mean = (xs: number[]) => xs.reduce((s, v) => s + v, 0) / xs.length;
+  const week = new Date(Date.parse(`${dataTo}T00:00:00Z`) - 7 * DAY).toISOString().slice(0, 10);
+  const prior = whole.find(([d]) => d === week)?.[1];
+  const months = [...new Set(whole.map(([d]) => d.slice(0, 7)))];
+  const of = <T>(f: (a: Area) => T) => Object.fromEntries(AREAS.map(a => [a, f(a)])) as Record<Area, T>;
+  return {
+    dataTo,
+    day: of(a => ({ load: end.load[a].map(v => round(v)), rest: end.rest[a].map(v => round(v)) })),
+    mean: of(a => [round(mean(end.load[a])), prior ? round(mean(prior.load[a])) : null]),
+    months,
+    ramps: of(a => months.map(m => round(mean(whole.filter(([d]) => d.startsWith(m)).map(([, x]) => rampOf(x.rest[a]).rise))))),
+  };
+}
+
 const HOURLY_DAY_LIMIT = 0.05;
 /**
  * Seven days: live rows, with gaps filled from hourly ones. A day whose hourly load disagrees with the live load by more
@@ -162,6 +197,10 @@ export function exchangesFile(national: Row[], international: Row[]): ExchangesF
   return {
     start: hours[0]!, dataTo,
     corridors: Object.fromEntries(CORRIDOR_IDS.map(id => [id, { actual: pick(actual, id), scheduled: pick(scheduled, id) }])),
+    before: Object.fromEntries(CORRIDOR_IDS.map(id => {
+      const v = Array.from({ length: 168 }, (_, i) => actual.get(localIso(first - (i + 1) * HOUR))?.[id]).filter(x => x !== undefined);
+      return [id, v.length === 168 ? round(v.reduce((a, b) => a + b, 0) / 168) : null];
+    })),
     countries: Object.fromEntries((['AR', 'PY', 'UY'] as const).map(id => [id, { actual: pick(cActual, id), scheduled: pick(cScheduled, id) }])),
   };
 }
@@ -248,9 +287,10 @@ export function reservoirsFile(stored: Row[], inflow: Row[], ear: Row[], volumes
 const REASON_IDS = ['REL', 'CNF', 'ENE', 'PAR'];
 export type Groups = Map<string, CurtailmentFile['ranking']['groups'][number]>;
 /** Adds one month of one source. Values are average MW over half an hour, so energy is half of that in MWh. */
-export function curtailment(rows: Iterable<Row>, p: Plant): { days: CurtailmentFile['days']; groups: Groups; dataTo: string } {
+export function curtailment(rows: Iterable<Row>, p: Plant): { days: CurtailmentFile['days']; groups: Groups; hours: CutHours[]; dataTo: string } {
   const days = new Map<string, CurtailmentFile['days'][number]>();
   const groups: Groups = new Map();
+  const hours = new Map<string, CutHours & { seen: Set<string> }>();
   let dataTo = '';
   for (const r of rows) {
     const id = region(r.id_subsistema);
@@ -262,6 +302,10 @@ export function curtailment(rows: Iterable<Row>, p: Plant): { days: CurtailmentF
     if (!day) days.set(key, (day = { d, p, r: id, gen: 0, lost: {} }));
     let g = groups.get(text(r.id_ons));
     if (!g) groups.set(text(r.id_ons), (g = { name: text(r.nom_usina), state: text(r.id_estado), region: id, p, lost: 0, gen: 0 }));
+    const slot = d.slice(0, 7) + id;
+    let c = hours.get(slot);
+    if (!c) hours.set(slot, (c = { d: d.slice(0, 7), p, r: id, n: 0, lost: Array<number>(24).fill(0), seen: new Set() }));
+    c.seen.add(d);
     const gen = (number(r.val_geracao) ?? 0) / 2;
     day.gen += gen; g.gen += gen;
     const code = text(r.cod_razaorestricao), lost = number(r.val_geracaonaorealizadaapurada);
@@ -270,10 +314,11 @@ export function curtailment(rows: Iterable<Row>, p: Plant): { days: CurtailmentF
     const reason = (REASON_IDS.includes(code) ? code : 'unknown') as Reason;
     day.lost[reason] = (day.lost[reason] ?? 0) + lost / 2;
     g.lost += lost / 2;
+    c.lost[Number(t.slice(11, 13))]! += lost / 2;
   }
   for (const x of days.values()) {
     x.gen = round(x.gen);
     for (const k of Object.keys(x.lost) as Reason[]) x.lost[k] = round(x.lost[k]!);
   }
-  return { days: [...days.values()], groups, dataTo };
+  return { days: [...days.values()], groups, dataTo, hours: [...hours.values()].map(({ seen, ...c }) => ({ ...c, n: seen.size, lost: c.lost.map(v => round(v)) })) };
 }

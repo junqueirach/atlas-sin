@@ -280,7 +280,7 @@
   .flows circle { fill: var(--land); stroke: var(--flow); stroke-width: 2; pointer-events: auto; }
   .values text, .labels text { paint-order: stroke; stroke: var(--halo); stroke-width: 3.5px; stroke-linejoin: round; fill: var(--ink); }
   .abroad .deal { fill: var(--ink); font-weight: 600; letter-spacing: 0; paint-order: stroke; stroke: var(--abroad); stroke-width: 3px; }
-  .disc { fill: var(--r-ENE); opacity: 0.22; }
+  .disc { fill: var(--cut); opacity: 0.22; }
   .tank { fill: var(--paper); }
   .water { fill: var(--water); transform-box: fill-box; transform-origin: bottom; animation: fill 1.1s ease-out; }
   .wall { fill: none; stroke: var(--ink); stroke-width: 2.5; }

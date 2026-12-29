@@ -8,6 +8,8 @@ const day = (ago: number) => localIso(midnight - ago * 86400e3).slice(0, 10);
 const wave = (n: number, k: number) => Array.from({ length: n }, (_, i) => Math.round(k * Math.sin(i / 9)));
 const month = (() => { const d = new Date(midnight); d.setUTCDate(0); return d.toISOString().slice(0, 7); })();
 
+const prior = `${Number(month.slice(0, 4)) - 1}${month.slice(4)}`;
+const every = <T>(f: () => T) => ({ BR: f(), ...each(f) });
 const DATA: Record<string, unknown> = {
   reservoirs: {
     dataTo: day(1), brazil: 61.4, regions: { N: { max: 15597, stored: 6472, pct: 41.5 }, NE: { max: 51616, stored: 29918, pct: 58 }, SE: { max: 200339, stored: 122850, pct: 61.3 }, S: { max: 19908, stored: 17277, pct: 86.8 } },
@@ -18,6 +20,7 @@ const DATA: Record<string, unknown> = {
   exchanges: {
     start: localIso(midnight - 168 * 3600e3), dataTo: localIso(midnight - 3600e3),
     corridors: Object.fromEntries(['S>SE', 'SE>NE', 'N>SE', 'N>NE'].map((c, i) => [c, { actual: wave(168, 4000 + i * 900), scheduled: wave(168, 3800) }])),
+    before: { 'S>SE': 100, 'SE>NE': 5000, 'N>SE': 0, 'N>NE': 0 },
     countries: { AR: { actual: wave(168, 1200), scheduled: wave(168, 1200) }, PY: { actual: Array(168).fill(null), scheduled: Array(168).fill(null) }, UY: { actual: Array(168).fill(0), scheduled: Array(168).fill(0) } },
   },
   pld: { start: localIso(midnight - 29 * 86400e3), dataTo: localIso(midnight + 23 * 3600e3), stepMin: 60, regions: each((_, i) => Array(720).fill(1257.31 + i)) },
@@ -25,7 +28,13 @@ const DATA: Record<string, unknown> = {
   curtailment: {
     dataTo: localIso(midnight - 1800e3),
     days: ['wind', 'solar'].flatMap(p => [`${month}-03`, `${month}-04`].map(d => ({ d, p, r: 'NE', gen: 300000, lost: { ENE: 90000, REL: 10000 } }))),
+    months: ['wind', 'solar'].flatMap(p => [{ d: prior, p, r: 'NE', gen: 900000, lost: { ENE: 100000 } }, { d: month, p, r: 'NE', gen: 600000, lost: { ENE: 180000, REL: 20000 } }]),
     ranking: { month, groups: [{ name: 'Conj. Teste', state: 'BA', region: 'NE', p: 'wind', lost: 45000, gen: 90000 }] },
+  },
+  curtailment_hours: { rows: ['wind', 'solar'].flatMap(p => [prior, month].map(d => ({ d, p, r: 'NE', n: 2, lost: Array.from({ length: 24 }, (_, h) => (h >= 8 && h < 17 ? 9000 : 1200)) }))) },
+  demand: {
+    dataTo: day(1), months: [prior, month], mean: every(() => [80000, 100000]), ramps: every(() => [40000, 47500]),
+    day: every(() => ({ load: Array(24).fill(90000), rest: Array.from({ length: 24 }, (_, h) => (h === 10 ? 41000 : h === 19 ? 88500 : 60000)) })),
   },
   status: { reservoirs: { dataTo: day(1), tried: new Date().toISOString(), ok: true } },
 };
@@ -77,6 +86,28 @@ test('curtailed share is over the same plants, and filters by source', async ({ 
   await page.getByRole('button', { name: 'Wind', exact: true }).click();
   await expect(page.locator('.figures')).toContainText('200 GWh');
   await expect(page.locator('#panel')).toContainText('not compensation owed');
+});
+
+test('evening ramp and what changed', async ({ page }) => {
+  await serve(page);
+  await page.route('**/GetBalancoEnergetico/**', async r => {
+    const { readFileSync } = await import('node:fs');
+    await r.fulfill({ json: { ...JSON.parse(readFileSync('support/sample/live_midday_raw.json', 'utf8')), Data: localIso(Date.now() - 60e3) }, headers: { 'access-control-allow-origin': '*' } });
+  });
+  const panel = page.locator('#panel');
+  await page.goto('/en/');
+  await expect(panel).toContainText(/rose from 41\.0\sGW at 10:00 to 88\.5\sGW at 19:00/);
+  await expect(panel).toContainText('20% below a week earlier');
+  await page.goto('/en/?tab=reservoirs');
+  await expect(panel).toContainText('It is 11.4 points above the same day in 2025');
+  await page.goto('/en/?tab=curtailment');
+  await expect(panel).toContainText(/Curtailed share in .*: 25%, against 10% in/);
+  await expect(panel).toContainText('82% of the energy not generated');
+  const map = page.getByRole('slider', { name: /At what hours/ });
+  await map.focus();
+  const before = await map.getAttribute('aria-valuetext');
+  await page.keyboard.press('ArrowDown');
+  await expect(map).not.toHaveAttribute('aria-valuetext', before!);
 });
 
 test('reservoir list sorts, and terms explain themselves', async ({ page }) => {

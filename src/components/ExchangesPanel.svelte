@@ -6,6 +6,7 @@
   import { t } from '../lib/i18n.ts';
   import { files } from '../lib/remote.svelte.ts';
   import { app } from '../lib/state.svelte.ts';
+  import Change from './Change.svelte';
   import Lines from './Lines.svelte';
   import NoFile from './NoFile.svelte';
 
@@ -42,6 +43,7 @@
 {#if f}
   <h2>{t('exch.week')}</h2>
   <p class="time">{t('status.dataTo', { date: fmtDayTime(Date.parse(f.dataTo)) })} · {t('exch.average')}</p>
+  <Change />
   {#each IDS as [a, b] (a + b)}
     {#if near(a, b)}
       {const c = $derived(f.corridors[`${a}>${b}`]!)}

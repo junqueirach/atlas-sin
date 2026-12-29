@@ -2,7 +2,7 @@
 
 A map of Brazil's interconnected power system in Portuguese, English and Spanish: live generation, reservoirs, flows, prices and curtailment. A static site with no server, cookies or trackers. Independent, not affiliated with ONS, CCEE, ANEEL or EPE.
 
-"Atlas SIN" is a placeholder name. Name and address are set in `src/site.config.ts`.
+The name and address are set in `src/site.config.ts`.
 
 ## Run
 
@@ -10,7 +10,7 @@ Node.js 22.18 or newer.
 
 ```
 npm install
-npm run data        # builds public/data (first time: about 80 MB of downloads, several minutes)
+npm run data        # builds public/data (first time: about 260 MB of downloads, 10 minutes or more)
 npm run dev         # http://localhost:5173/pt/
 ```
 

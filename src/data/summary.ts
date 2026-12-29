@@ -1,11 +1,11 @@
 // Figures derived from the daily files. Pure, so that the tests cover them.
-import { REASONS, type CurtailmentFile, type Plant, type PriceFile, type Reason, type Series } from './files.ts';
+import { REASONS, type CutHours, type CutRow, type Plant, type PriceFile, type Reason, type Series } from './files.ts';
 import { REGIONS, type Area, type Region } from './types.ts';
 
 export interface Cut { lost: number; gen: number; missing: number; by: Record<Reason, number> }
 export const cutShare = (c: { lost: number; gen: number }): number | null => (c.lost + c.gen > 0 ? c.lost / (c.lost + c.gen) : null);
 
-export function sumCuts(days: CurtailmentFile['days'], area: Area, plant: Plant | 'all'): Cut {
+export function sumCuts(days: CutRow[], area: Area, plant: Plant | 'all'): Cut {
   const out: Cut = { lost: 0, gen: 0, missing: 0, by: { ENE: 0, CNF: 0, REL: 0, PAR: 0, unknown: 0 } };
   for (const d of days) {
     if ((area !== 'BR' && d.r !== area) || (plant !== 'all' && d.p !== plant)) continue;
@@ -16,11 +16,66 @@ export function sumCuts(days: CurtailmentFile['days'], area: Area, plant: Plant 
   return out;
 }
 
-/** Groups by the first `length` characters of the date: 10 for days, 7 for months. */
-export function cutsBy(days: CurtailmentFile['days'], length: 7 | 10, area: Area, plant: Plant | 'all'): { d: string; cut: Cut }[] {
-  const groups = new Map<string, CurtailmentFile['days']>();
+/** Adds daily rows up by month, plant type and region. */
+export function monthly(days: CutRow[]): CutRow[] {
+  const out = new Map<string, CutRow>();
+  for (const x of days) {
+    const d = x.d.slice(0, 7), key = d + x.p + x.r;
+    let m = out.get(key);
+    if (!m) out.set(key, (m = { d, p: x.p, r: x.r, gen: 0, lost: {} }));
+    m.gen += x.gen;
+    if (x.missing) m.missing = (m.missing ?? 0) + x.missing;
+    for (const r of REASONS) if (x.lost[r]) m.lost[r] = (m.lost[r] ?? 0) + x.lost[r]!;
+  }
+  return [...out.values()];
+}
+
+/** Groups by the first `length` characters of the date: 10 for days, 7 for months, 4 for years. */
+export function cutsBy(days: CutRow[], length: 4 | 7 | 10, area: Area, plant: Plant | 'all'): { d: string; cut: Cut }[] {
+  const groups = new Map<string, CutRow[]>();
   for (const d of days) { const k = d.d.slice(0, length); const g = groups.get(k); if (g) g.push(d); else groups.set(k, [d]); }
   return [...groups].sort(([a], [b]) => (a < b ? -1 : 1)).map(([d, g]) => ({ d, cut: sumCuts(g, area, plant) }));
+}
+
+/** The rise from the lowest hour of daylight (06:00 to 16:00) to the highest hour after it. */
+export function rampOf(rest: number[]): { from: number; to: number; rise: number } {
+  let from = 6;
+  for (let h = 7; h <= 16; h++) if (rest[h]! < rest[from]!) from = h;
+  let to = from + 1;
+  for (let h = to + 1; h < 24; h++) if (rest[h]! > rest[to]!) to = h;
+  return { from, to, rise: rest[to]! - rest[from]! };
+}
+
+/** Hours by month, in average MW lost at that hour of the day. */
+export function cutHours(rows: CutHours[], area: Area, plant: Plant | 'all'): { d: string; mw: number[] }[] {
+  const out = new Map<string, number[]>();
+  for (const x of rows) {
+    if ((area !== 'BR' && x.r !== area) || (plant !== 'all' && x.p !== plant)) continue;
+    let m = out.get(x.d);
+    if (!m) out.set(x.d, (m = Array<number>(24).fill(0)));
+    x.lost.forEach((v, h) => { m[h]! += v / x.n; });
+  }
+  return [...out].sort(([a], [b]) => (a < b ? -1 : 1)).map(([d, mw]) => ({ d, mw }));
+}
+/** Part of the energy lost from 08:00 to 17:00. */
+export const daytimeShare = (mw: number[]): number | null => { const all = mw.reduce((a, b) => a + b, 0); return all > 0 ? mw.slice(8, 17).reduce((a, b) => a + b, 0) / all : null; };
+
+/** Latest level of a run of years with one value a day, a week before, and on the same day last year. */
+export function levelChange(years: Record<string, Series>): { now: number; week: number | null; year: number | null; before: string } | null {
+  const [y, b] = Object.keys(years).sort().reverse();
+  if (!y) return null;
+  const cur = years[y]!, old = (b && years[b]) || [];
+  const i = cur.findLastIndex(v => v !== null);
+  if (i < 0) return null;
+  const at = i >= 7 ? cur[i - 7] : old[old.length + i - 7];
+  const now = cur[i]!;
+  return { now, week: at == null ? null : now - at, year: old[i] == null ? null : now - old[i]!, before: b ?? '' };
+}
+/** Mean of the last 24 hours of a price file and of the seven days before them. */
+export function priceChange(p: PriceFile, r: Region): { day: number; week: number } | null {
+  const n = 1440 / p.stepMin, s = p.regions[r], mean = (v: Series) => { const x = v.filter(q => q !== null); return x.length === v.length && x.length ? x.reduce((a, c) => a + c, 0) / x.length : null; };
+  const day = mean(s.slice(-n)), week = s.length >= 8 * n ? mean(s.slice(-8 * n, -n)) : null;
+  return day === null || week === null ? null : { day, week };
 }
 
 export const lastOf = (s: Series): number | null => { for (let i = s.length - 1; i >= 0; i--) if (s[i] != null) return s[i]!; return null; };

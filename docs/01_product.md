@@ -15,6 +15,9 @@ The question it answers: *what is powering Brazil right now, and where is it goi
 - Distributed generation (MMGD) is an ONS **estimate**, and is marked as such wherever it appears.
 - Timeline: seven days with play, pause, step and "live". It redraws map and panel together.
 
+- Evening ramp: demand minus wind and solar for the last complete day, and its average rise by month. From the hourly file only.
+- Every tab carries one "what changed" sentence. Both sides of a comparison come from the same source.
+
 ## Reservoirs (the signature view)
 
 The question: *how much water is in the bank?*
@@ -43,6 +46,8 @@ The question: *how much water is in the bank?*
 The question: *how much wind and solar was available but not used, where and why?*
 
 - Energy not generated, by day, for wind and solar, split by region and by reason (REL, CNF, ENE, PAR) in plain words.
+- By month and by year from October 2021 (wind) and April 2024 (solar). Totals before solar begins are marked as wind only.
+- Heat map of the hour of day against the month, in average power not generated.
 - Curtailed share = energy not generated / (energy generated + energy not generated), over the same plants and periods.
 - Ranking of plant groups for the last closed month.
 - A note that these are volumes, not compensation owed.

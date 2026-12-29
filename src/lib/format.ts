@@ -3,6 +3,7 @@ import { locale } from './i18n.ts';
 const n0 = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
 const n1 = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pct = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+const pctFine = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
 const zone = { timeZone: 'America/Sao_Paulo' } as const;
 const dtf = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...zone, hourCycle: 'h23', ...o });
 const dayTime = dtf({ weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -17,7 +18,8 @@ export function power(mw: number): Quantity {
   return a >= 999.5 ? { value: n1.format(mw / 1000), unit: 'GW' } : { value: n0.format(a < 0.5 ? 0 : mw), unit: 'MW' };
 }
 export const powerText = (mw: number): string => { const p = power(mw); return `${p.value}\u00a0${p.unit}`; };
-export const share = (x: number): string => pct.format(x);
+/** One decimal below 1%, so that a small share is not shown as nothing. */
+export const share = (x: number): string => (x > 0 && x < 0.00995 ? pctFine : pct).format(x);
 export const fmtDayTime = (ms: number): string => dayTime.format(ms);
 export const fmtDay = (ms: number): string => day.format(ms);
 export const fmtWeekday = (ms: number): string => weekday.format(ms);
@@ -32,6 +34,8 @@ export const whole = (v: number): string => n0.format(v);
 export const percent = (v: number, digits: 0 | 1 = 1): string => `${(digits ? n1 : n0).format(v)}%`;
 /** Prices are in reais in every language. */
 export const price = (v: number): string => `R$\u00a0${n2.format(v)}`;
+/** Percentage points, without a sign. */
+export const points = (v: number): string => n1.format(v);
 export const short = (v: number): string => compact.format(v);
 export function energyText(mwh: number): string {
   return mwh >= 1e6 ? `${n1.format(mwh / 1e6)}\u00a0TWh` : mwh >= 1e4 ? `${n0.format(mwh / 1e3)}\u00a0GWh` : mwh >= 1e3 ? `${n1.format(mwh / 1e3)}\u00a0GWh` : `${n0.format(mwh)}\u00a0MWh`;

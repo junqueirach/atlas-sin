@@ -6,6 +6,7 @@
   import { t } from '../lib/i18n.ts';
   import { files } from '../lib/remote.svelte.ts';
   import { app, pldStale } from '../lib/state.svelte.ts';
+  import Change from './Change.svelte';
   import Lines from './Lines.svelte';
   import NoFile from './NoFile.svelte';
   import Term from './Term.svelte';
@@ -60,6 +61,7 @@
   {:else}<NoFile file={files.cmo} />{/if}
 {/snippet}
 
+<Change />
 {#if stale && pld}<p class="gap"><strong>{t('market.stale', { date: fmtDay(Date.parse(pld.dataTo)) })}</strong></p>{/if}
 {#if stale || files.pld.state === 'failed'}{@render marginal()}{@render spot()}{:else}{@render spot()}{@render marginal()}{/if}
 

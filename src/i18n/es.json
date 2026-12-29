@@ -146,7 +146,7 @@
   "curt.monthly": "Por mes",
   "curt.byRegion": "Por región",
   "curt.missing": "{value} medias horas tienen motivo, pero sin valor. No entran en la suma.",
-  "curt.since": "La serie comienza en enero de 2026, cuando el ONS empezó a publicar este valor.",
+  "curt.since": "Estimación del ONS de la energía no generada (GNRa). El ONS calcula también un valor ajustado (GNRaf), enviado a la CCEE para calcular compensaciones, que resulta menor. La serie de este sitio comienza en enero de 2026.",
   "curt.partial": "mes incompleto",
   "chart.peak": "máximo {value}",
   "chart.read": "{label}: lectura por horario",

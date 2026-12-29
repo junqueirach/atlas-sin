@@ -108,7 +108,8 @@ Prefer the live series for demand.
 - Checked on all plant groups, November and December 2026 (650,000 rows): no reason without a value, no value without a reason, no duplicates.
 - `val_geracaolimitada` is the limit ONS imposed, not the energy lost.
 - Unit: average MW over half an hour. Energy in MWh = value × 0.5.
-- The field reportedly exists only from January 2026. Start the series there. Do not reconstruct earlier years.
+- The field is **also filled for earlier years** (checked: wind January 2023, December 2024, January, June and December 2025; solar December 2024 and January 2025). An earlier version of this document said it began in January 2026. The site still starts there; going back further is a choice, not a limit of the source.
+- **Two official figures.** By the ONS data dictionary, `val_geracaonaorealizadaapurada` (GNRa) is the estimate of energy not generated: reference generation less actual. `val_geracaonaorealizadaapuradafinal` (GNRaf) caps the reference at the plant's availability, applies a tolerance, and goes to CCEE for compensation. GNRaf is lower: November 2026, 2.81 TWh against 3.15. The site uses GNRa and says so. Never mix them.
 - `cod_razaorestricao`: `REL` external electrical unavailability, `CNF` reliability, `ENE` energy reasons (more supply than demand can take), `PAR` limit in the plant's access terms.
 - Use the group files listed above. The `_detail_` files hold the same energy by plant: adding both would double it.
 - State is the plant's location, region is the electrical one, and they can differ: a hydro plant in Tocantins is listed under `SE`.

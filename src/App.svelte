@@ -31,13 +31,25 @@
     const late = app.delayed ? t('status.delayed', { time: fmtDayTime(Date.parse(app.latest.t)) }) : '';
     return [app.source === 'down' ? t('status.sourceDown') : '', late].filter(Boolean).join(' ') || null;
   });
+  /** On a phone the tabs scroll sideways: keep the open one in sight. */
+  let strip = $state<HTMLElement>();
+  $effect(() => {
+    void app.tab;
+    const b = strip?.querySelector<HTMLElement>('[aria-current]');
+    if (!strip || !b) return;
+    const box = strip;
+    // Runs at once, and again when the font arrives or the phone is turned.
+    const watch = new ResizeObserver(() => { box.scrollLeft = b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2; });
+    for (const x of [box, ...box.children]) watch.observe(x);
+    return () => watch.disconnect();
+  });
 </script>
 
 <div class="page">
   <a class="skip" href="#panel">{t('a11y.skip')}</a>
   <header class="top">
     <div class="brand"><strong>{site.name}</strong><span>{t('site.tagline')}</span></div>
-    <nav class="tabs" aria-label={t('a11y.views')}>
+    <nav class="tabs" bind:this={strip} aria-label={t('a11y.views')}>
       {#each TABS as tab (tab)}
         <button aria-current={app.tab === tab ? 'page' : undefined} onclick={() => app.open(tab)}>{t(`tab.${tab}`)}</button>
       {/each}

@@ -59,6 +59,11 @@ for (const lang of ['pt', 'en', 'es'] as const) {
       await page.setViewportSize({ width: 390, height: 844 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth), tab).toBe(390);
     }
+    // Opened at phone width, the tab in use is in full view.
+    for (const tab of ['curtailment', 'market']) {
+      await page.goto(`/${lang}/?tab=${tab}`);
+      await expect.poll(async () => { const b = await page.locator('.tabs [aria-current]').boundingBox(); return !!b && b.x >= -1 && b.x + b.width <= 391; }).toBe(true);
+    }
     expect(errors).toEqual([]);
   });
 }

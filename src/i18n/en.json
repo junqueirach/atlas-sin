@@ -146,7 +146,7 @@
   "curt.monthly": "By month",
   "curt.byRegion": "By region",
   "curt.missing": "{value} half-hours have a reason but no figure. They are not in the sum.",
-  "curt.since": "The series starts in January 2026, when ONS began to publish this figure.",
+  "curt.since": "ONS estimate of the energy not generated (GNRa). ONS also calculates an adjusted figure (GNRaf), sent to CCEE to work out compensation, which comes out lower. The series on this site starts in January 2026.",
   "curt.partial": "month not complete",
   "chart.peak": "highest {value}",
   "chart.read": "{label}: reading by time",

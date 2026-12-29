@@ -1,8 +1,8 @@
 // Builds public/data. Usage: node scripts/update.ts [live] [daily]   (both when none is given)
 //   PUBLISHED_URL  address of the site, to start from the files it serves instead of the local ones
 import { cleanAll, type Drop } from '../src/data/clean.ts';
-import { cmoRows, curtailment, dayOf, demandFile, daysWithoutDistributed, exchangesFile, hourlyReadings, localIso, mergeArchive, priceFile, reservoirsFile, type Groups, type Row } from '../src/data/bulk.ts';
-import type { ArchiveFile, CurtailmentFile, CurtailmentHoursFile, CutRow } from '../src/data/files.ts';
+import { cmoRows, curtailment, dayOf, demandFile, hoursFile, planDay, rangeFile, solarHours, daysWithoutDistributed, exchangesFile, hourlyReadings, localIso, mergeArchive, priceFile, reservoirsFile, type Groups, type Row } from '../src/data/bulk.ts';
+import type { ArchiveFile, CurtailmentFile, CurtailmentHoursFile, CutRow, PlanFile } from '../src/data/files.ts';
 import { monthly } from '../src/data/summary.ts';
 import { LIVE_URL, parseLive } from '../src/data/live.ts';
 import type { Reading } from '../src/data/types.ts';
@@ -13,7 +13,7 @@ const asked = process.argv.slice(2);
 const now = new Date(Date.now() - 3 * 3600e3); // Brasília civil time in the UTC fields
 if (process.env.PUBLISHED_URL) { console.log('published files'); await pullPublished(process.env.PUBLISHED_URL); await reloadStatus(); }
 // A site without its daily files gets them, whatever was asked.
-const bare = !(await load('reservoirs')) || !(await load<CurtailmentFile>('curtailment'))?.months || !(await load('curtailment_hours')) || !(await load('demand'));
+const bare = !(await load('reservoirs')) || !(await load<CurtailmentFile>('curtailment'))?.months || !(await load('curtailment_hours')) || !(await load('demand')) || !(await load('hours')) || !(await load('range'));
 const wants = (k: 'live' | 'daily'): boolean => !asked.length || asked.includes(k) || (k === 'daily' && bare);
 
 const BAL = ['id_subsistema', 'din_instante', 'val_gerhidraulica', 'val_gertermica', 'val_gereolica', 'val_gersolar', 'val_carga', 'val_intercambio'];
@@ -26,6 +26,7 @@ const recent = (rows: Row[], days: number): Row[] => {
 
 let national: Row[] | null = null, international: Row[] | null = null;
 let hourly: Reading[] | null = null;
+let sun: Map<string, number> | null = null;
 const lost: Drop[] = [];
 if (wants('daily')) {
   await job('exchanges', async () => {
@@ -45,7 +46,9 @@ if (wants('daily')) {
     return { dataTo: hourly.at(-1)!.t };
   });
   await job('demand', async () => {
-    const rows = await readYear('balanco_energia_subsistema_ho/BALANCO_ENERGIA_SUBSISTEMA', BAL.filter(c => !/hidraulica|termica|intercambio/.test(c)), now, 366);
+    const rows = await readYear('balanco_energia_subsistema_ho/BALANCO_ENERGIA_SUBSISTEMA', BAL, now, 366);
+    sun = solarHours(recent(rows, 45));
+    await save('range', rangeFile(rows, await readYear('intercambio_nacional_ho/INTERCAMBIO_NACIONAL', NAT.slice(0, 4), now, 366)));
     const file = demandFile(rows);
     await save('demand', file);
     return { dataTo: file.dataTo };
@@ -63,6 +66,20 @@ if (wants('live')) {
     return { dataTo: snapshot.t };
   });
 }
+// The plan comes out before the day begins, so it is looked for in every run.
+await job('plan', async () => {
+  const held = (await load<PlanFile>('plan'))?.days ?? {};
+  const day = (off: number) => new Date(now.getTime() + off * 86400e3).toISOString().slice(0, 10);
+  const days: PlanFile['days'] = {};
+  for (const d of [day(-1), day(0), day(1)]) {
+    const rows = await read(`balanco_dessem_geral/BALANCO_DESSEM_GERAL_${d.replaceAll('-', '_')}`, ['num_patamar', 'cod_subsistema', 'val_demanda', 'val_geracao_renovavel', 'val_geracao_hidraulica', 'val_geracao_termica']);
+    if (rows) days[d] = planDay(rows); else if (held[d]) days[d] = held[d];
+  }
+  const newest = Object.keys(days).at(-1);
+  if (!newest) throw new Error('no plan published');
+  await save('plan', { days } satisfies PlanFile);
+  return { dataTo: newest };
+});
 await job('archive', async () => {
   const known = new Set(before.readings.map(r => r.t));
   const live = [...before.readings.filter(r => r.kind === 'live'), ...(snapshot && !known.has(snapshot.t) ? [snapshot] : [])];
@@ -110,6 +127,7 @@ if (wants('daily')) {
     const have = new Set((held?.months ?? []).map(m => m.d + m.p).filter(k => timed.has(k)));
     const months: string[] = [];
     for (let k = 0; month(k) >= FIRST.wind; k--) months.unshift(month(k));
+    const cut = new Map<string, number>();
     let ranking = held?.ranking ?? { month: '', groups: [] }, dataTo = '';
     for (const m of months) {
       const all: Groups[] = [];
@@ -123,6 +141,7 @@ if (wants('daily')) {
         for (const x of monthly(part.days)) totals.set(x.d + x.p + x.r, x);
         for (const x of part.hours) hours.set(x.d + x.p + x.r, x);
         if (part.dataTo > dataTo) dataTo = part.dataTo;
+        for (const [k, v] of part.byHour) if (m >= month(-2)) cut.set(k, (cut.get(k) ?? 0) + v);
         all.push(part.groups);
       }
       if (all.length === 2 && m < month(0) && m >= ranking.month) {
@@ -131,6 +150,7 @@ if (wants('daily')) {
     }
     const byDate = (a: CutRow, b: CutRow) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
     if (!days.size || !dataTo) throw new Error('no curtailment file could be read');
+    if (sun) await save('hours', hoursFile(sun, cut, 30));
     await save('curtailment_hours', { rows: [...hours.values()].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)) } satisfies CurtailmentHoursFile);
     await save('curtailment', { dataTo, days: [...days.values()].filter(x => x.d >= month(-2)).sort(byDate), months: [...totals.values()].sort(byDate), ranking } satisfies CurtailmentFile);
     return { dataTo };

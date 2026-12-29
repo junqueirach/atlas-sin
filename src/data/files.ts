@@ -62,4 +62,16 @@ export interface DemandFile {
   ramps: Record<Area, Series>;
 }
 
+/** Solar output (MW, distributed included) and energy not generated (MWh in the hour), hour by hour from `start`. */
+export interface HoursFile { start: string; dataTo: string; regions: Record<Region, { sun: Series; cut: Series }> }
+
+/** What each hour of the day held over the past year: for every hour, the values at QUANTILES. MW. */
+export const QUANTILES = [0, 0.05, 0.25, 0.5, 0.75, 0.95, 1] as const;
+export type RangeOf = 'load' | 'hydro' | 'wind' | 'solarAll' | 'thermalAll';
+export interface RangeFile { from: string; dataTo: string; areas: Record<Area, Record<RangeOf, number[][]>>; corridors: Record<string, number[][]> }
+
+/** ONS plan for each day (DESSEM balance), 48 half-hours. MW. */
+export interface PlanDay { load: number[]; hydro: number[]; renewable: number[]; thermal: number[] }
+export interface PlanFile { days: Record<string, Record<Area, PlanDay>> }
+
 export interface StatusFile { [dataset: string]: { dataTo: string | null; tried: string; ok: boolean; error?: string; dropped?: number } }

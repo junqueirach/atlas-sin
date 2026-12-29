@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { localIso } from '../data/bulk.ts';
   import { COUNTRIES } from '../data/types.ts';
   import { corridorFlows } from '../data/view.ts';
   import { MIN_FLOW } from '../lib/flows.ts';
@@ -21,6 +22,7 @@
     const all = Object.values(f.corridors).flatMap(c => [...c.actual, ...c.scheduled]).filter(v => v !== null).map(v => v! / 1000);
     return [Math.min(0, ...all), Math.max(0, ...all)];
   });
+  const save = (title: string) => ({ title, source: `ONS (CC BY 4.0), ${f?.dataTo.slice(0, 10)}`, unit: 'GW', stamp: (i: number) => localIso(start + i * 3600e3) });
   const fmt = (v: number) => `${short(v)}\u00a0GW`;
 </script>
 
@@ -50,7 +52,7 @@
       <h3>{t(`region.${a}`)} – {t(`region.${b}`)}</h3>
       <Lines label={t('chart.read', { label: `${t(`region.${a}`)} – ${t(`region.${b}`)}` })} domain={range} {fmt} height={96}
         lines={[{ label: t('flow.actual'), values: gw(c.actual) }, { label: t('flow.scheduled'), values: gw(c.scheduled), dash: '4 3', width: 1.3 }]}
-        when={i => fmtDayTime(start + i * 3600e3)} ticks={dayTicks(start, 168, 60)} />
+        when={i => fmtDayTime(start + i * 3600e3)} ticks={dayTicks(start, 168, 60)} save={save(`${t(`region.${a}`)} – ${t(`region.${b}`)}`)} />
       <p class="under">{t('exch.signs', { a: t(`region.${a}`), b: t(`region.${b}`) })}</p>
     {/if}
   {/each}
@@ -63,7 +65,7 @@
       {:else if s.actual.every(v => Math.abs(v ?? 0) < 1)}<p class="time">{t('flow.none')}</p>
       {:else}
         <Lines label={t('chart.read', { label: t(`country.${c}`) })} {fmt} height={80} lines={[{ label: t('flow.actual'), values: gw(s.actual) }, { label: t('flow.scheduled'), values: gw(s.scheduled), dash: '4 3', width: 1.3 }]}
-          when={i => fmtDayTime(start + i * 3600e3)} ticks={dayTicks(start, 168, 60)} />
+          when={i => fmtDayTime(start + i * 3600e3)} ticks={dayTicks(start, 168, 60)} save={save(t(`country.${c}`))} />
         <p class="under">{t('exch.signsAbroad')}</p>
       {/if}
     {/each}

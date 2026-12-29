@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MAIN_RESERVOIR_MWMONTH } from '../data/bulk.ts';
+  import { localIso, MAIN_RESERVOIR_MWMONTH } from '../data/bulk.ts';
   import { lastOf } from '../data/summary.ts';
   import { REGIONS } from '../data/types.ts';
   import { dateMs, fmtDay, fmtDayShort, fmtMonth, percent, share, whole } from '../lib/format.ts';
@@ -23,6 +23,8 @@
     label: y, values: f.years[y]![app.area], color: k === 0 ? 'var(--hydro)' : 'var(--ink-2)', width: k === 0 ? 3 : 1.3, faint: k === 0 ? 1 : Math.max(0.35, 1 - k * 0.14), dash: k === 0 ? undefined : ['', '6 2', '3 2', '1.500 2', '8 2 2 2'][k - 1],
   })).reverse() : []);
 
+  const src = $derived(`ONS (CC BY 4.0), ${f?.dataTo}`);
+  const isoDay = (i: number) => new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(5, 10);
   let key = $state<'name' | 'basin' | 'volume' | 'max'>('max');
   let up = $state(false);
   const sort = (k: typeof key) => { if (key === k) up = !up; else { key = k; up = k === 'name' || k === 'basin'; } };
@@ -52,7 +54,7 @@
   {/if}
 
   <h2>{t('res.yearChart')}</h2>
-  <Lines label={t('chart.read', { label: t('res.yearChart') })} {lines} when={i => fmtDayShort(dayMs(years[0]!, i))} ticks={months} fmt={v => percent(v, 0)} resting={f.years[years[0]!]![app.area].length - 1} domain={[0, 100]} height={150} />
+  <Lines label={t('chart.read', { label: t('res.yearChart') })} {lines} when={i => fmtDayShort(dayMs(years[0]!, i))} ticks={months} fmt={v => percent(v, 0)} resting={f.years[years[0]!]![app.area].length - 1} domain={[0, 100]} height={150} save={{ title: `${t('res.stored')}, ${t(`region.${app.area}`)}`, source: src, unit: '%', stamp: isoDay }} />
 
   <h2><Term label={t('res.inflow')} help={t('res.inflowHelp')} /></h2>
   <p class="time">{t('res.inflowDay', { date: fmtDay(dateMs(f.inflowTo)) })}</p>
@@ -63,7 +65,7 @@
         <span class="track mlt" style:--mark={`${(100 / inflowTop) * 100}%`}><span class="bar hydro" style:width={`${((v ?? 0) / inflowTop) * 100}%`}></span></span></li>
     {/each}
   </ul>
-  <Lines label={t('chart.read', { label: t('res.inflow') })} lines={[{ label: t('res.inflow'), values: f.inflow[app.area], color: 'var(--hydro)', width: 1.6 }]} when={i => fmtDayShort(dayMs(f.inflowTo.slice(0, 4), i))} ticks={months} fmt={v => percent(v, 0)} reference={{ v: 100, label: t('res.average') }} />
+  <Lines label={t('chart.read', { label: t('res.inflow') })} lines={[{ label: t('res.inflow'), values: f.inflow[app.area], color: 'var(--hydro)', width: 1.6 }]} when={i => fmtDayShort(dayMs(f.inflowTo.slice(0, 4), i))} ticks={months} fmt={v => percent(v, 0)} reference={{ v: 100, label: t('res.average') }} save={{ title: `${t('res.inflow')}, ${t(`region.${app.area}`)}`, source: src, unit: '%', stamp: i => localIso(dayMs(f.inflowTo.slice(0, 4), i)).slice(0, 10) }} />
 
   <h2>{t('res.list')}</h2>
   <table>

@@ -1,5 +1,5 @@
 // Figures derived from the daily files. Pure, so that the tests cover them.
-import { REASONS, type CutHours, type CutRow, type Plant, type PriceFile, type Reason, type Series } from './files.ts';
+import { REASONS, type CutHours, type CutRow, type HoursFile, type Plant, type PriceFile, type Reason, type Series } from './files.ts';
 import { REGIONS, type Area, type Region } from './types.ts';
 
 export interface Cut { lost: number; gen: number; missing: number; by: Record<Reason, number> }
@@ -76,6 +76,32 @@ export function priceChange(p: PriceFile, r: Region): { day: number; week: numbe
   const n = 1440 / p.stepMin, s = p.regions[r], mean = (v: Series) => { const x = v.filter(q => q !== null); return x.length === v.length && x.length ? x.reduce((a, c) => a + c, 0) / x.length : null; };
   const day = mean(s.slice(-n)), week = s.length >= 8 * n ? mean(s.slice(-8 * n, -n)) : null;
   return day === null || week === null ? null : { day, week };
+}
+
+/** Where a value stands among the values of the same hour over the past year. */
+export function placeIn(q: number[], v: number): { at: number; word: 'high' | 'low' | 'usual' } {
+  const lo = q[0]!, hi = q.at(-1)!;
+  return { at: hi > lo ? Math.max(0, Math.min(1, (v - lo) / (hi - lo))) : 0.5, word: v >= q[5]! ? 'high' : v <= q[1]! ? 'low' : 'usual' };
+}
+
+/** Below this, R$/MWh, the marginal cost is as good as nothing: more energy on offer than demand can take. */
+export const LOW_COST = 1;
+export interface Cause { days: number; sun: number[]; cut: number[]; cmo: number[]; pld: number[] | null; lowHours: number; lowCut: number | null }
+/** The average day: solar output, energy lost and prices, over exactly the same hours. */
+export function causes(f: HoursFile, cmo: PriceFile, pld: PriceFile | null, area: Area): Cause | null {
+  const n = f.regions.SE.sun.length, start = Date.parse(f.start), rs: readonly Region[] = area === 'BR' ? REGIONS : [area], ref: Region = area === 'BR' ? 'SE' : area;
+  const c = hourly(cmo, start, n), p = pld && hourly(pld, start, n);
+  const held = (i: number, withPld: boolean) => rs.every(r => f.regions[r].sun[i] != null && f.regions[r].cut[i] != null && c[r][i] != null) && c[ref][i] != null && (!withPld || p![ref][i] != null);
+  const all = Array.from({ length: n }, (_, i) => i);
+  // The spot price is fetched by hand: with less than a week in common it is left out.
+  const usePld = !!p && all.filter(i => held(i, true)).length >= 168;
+  const hours = all.filter(i => held(i, usePld));
+  if (hours.length < 168) return null;
+  const mean = (v: (i: number) => number) => Array.from({ length: 24 }, (_, h) => { const x = hours.filter(i => i % 24 === (h - Number(f.start.slice(11, 13)) + 24) % 24); return x.length ? x.reduce((s, i) => s + v(i), 0) / x.length : 0; });
+  const sum = (k: 'sun' | 'cut', i: number) => rs.reduce((s, r) => s + f.regions[r][k][i]!, 0);
+  let low = 0, lost = 0, lowLost = 0;
+  for (const i of hours) for (const r of rs) { const v = f.regions[r].cut[i]!; lost += v; if (c[r][i]! < LOW_COST) { low++; lowLost += v; } }
+  return { days: Math.round(hours.length / 24), sun: mean(i => sum('sun', i)), cut: mean(i => sum('cut', i)), cmo: mean(i => c[ref][i]!), pld: usePld ? mean(i => p![ref][i]!) : null, lowHours: low / (hours.length * rs.length), lowCut: lost > 0 ? lowLost / lost : null };
 }
 
 export const lastOf = (s: Series): number | null => { for (let i = s.length - 1; i >= 0; i--) if (s[i] != null) return s[i]!; return null; };

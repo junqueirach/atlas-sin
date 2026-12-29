@@ -1,4 +1,4 @@
-import type { CurtailmentFile, CurtailmentHoursFile, DemandFile, ExchangesFile, PriceFile, ReservoirsFile, StatusFile } from '../data/files.ts';
+import type { CurtailmentFile, CurtailmentHoursFile, DemandFile, ExchangesFile, HoursFile, PlanFile, RangeFile, PriceFile, ReservoirsFile, StatusFile } from '../data/files.ts';
 
 /** A JSON file made by the data jobs, fetched when first needed. */
 export class Remote<T> {
@@ -30,5 +30,8 @@ export const files = {
   curtailment: new Remote<CurtailmentFile>('curtailment'),
   hours: new Remote<CurtailmentHoursFile>('curtailment_hours'),
   demand: new Remote<DemandFile>('demand'),
+  cause: new Remote<HoursFile>('hours'),
+  range: new Remote<RangeFile>('range'),
+  plan: new Remote<PlanFile>('plan'),
   status: new Remote<StatusFile>('status'),
 };

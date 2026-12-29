@@ -15,6 +15,8 @@ The question it answers: *what is powering Brazil right now, and where is it goi
 - Distributed generation (MMGD) is an ONS **estimate**, and is marked as such wherever it appears.
 - Timeline: seven days with play, pause, step and "live". It redraws map and panel together.
 
+- Plan for today (ONS, DESSEM) with the demand read so far. Only demand is compared: the plan's "renewable" also holds biomass and small hydro.
+- Is this unusual? Each figure against the same hour of the day over the past year.
 - Evening ramp: demand minus wind and solar for the last complete day, and its average rise by month. From the hourly file only.
 - Every tab carries one "what changed" sentence. Both sides of a comparison come from the same source.
 
@@ -39,6 +41,7 @@ The question: *how much water is in the bank?*
 - Hourly PLD (spot price) for the four submarkets, with the latest date available. In R$/MWh.
 - Semi-hourly CMO (ONS marginal cost) as a separate series, never presented as the price.
 - Price spread between submarkets, beside the corridor flow for the same hours.
+- Price and its cause: solar output, energy not generated, PLD and CMO on the average day, over exactly the same hours.
 - If PLD is stale, show the last date prominently and lead with CMO.
 
 ## Curtailment
@@ -52,13 +55,17 @@ The question: *how much wind and solar was available but not used, where and why
 - Ranking of plant groups for the last closed month.
 - A note that these are volumes, not compensation owed.
 
+## Downloads
+
+Every chart can be saved as a table (CSV) or a picture (PNG), with source and period inside. In Portuguese and Spanish the table uses a semicolon and a decimal comma, as spreadsheets there expect.
+
 ## About (dialog)
 
 Sources with links and licences, what each term means, known limits, last update of each dataset. State that the site is independent and not affiliated with ONS, CCEE, ANEEL or EPE.
 
 ## Out of scope for this version
 
-Individual plant map, transmission line geometry, forecasts, user accounts, downloads, tariffs. Keep the data layer open to a plant layer, which comes next.
+Individual plant map, transmission line geometry, forecasts, user accounts, tariffs. Keep the data layer open to a plant layer, which comes next.
 
 ## Acceptance list
 

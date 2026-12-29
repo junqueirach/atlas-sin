@@ -5,6 +5,8 @@
   import { fmtDayTime, power, powerText, share } from '../lib/format.ts';
   import { t } from '../lib/i18n.ts';
   import Change from './Change.svelte';
+  import Plan from './Plan.svelte';
+  import Unusual from './Unusual.svelte';
   import Ramp from './Ramp.svelte';
   import { app } from '../lib/state.svelte.ts';
 
@@ -47,6 +49,7 @@
       {/each}
     </ul>
 
+    <Plan />
     <Ramp />
 
     <h2>{t('flow.title')}</h2>
@@ -67,6 +70,8 @@
         {/each}
       </ul>
     {/if}
+
+    <Unusual />
 
     <div class="notes">
       <p>{t('metric.renewableNote')}</p>

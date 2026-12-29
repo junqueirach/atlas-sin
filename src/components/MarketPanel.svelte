@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { localIso } from '../data/bulk.ts';
   import type { PriceFile } from '../data/files.ts';
   import { hourly } from '../data/summary.ts';
   import { REGIONS } from '../data/types.ts';
@@ -6,6 +7,7 @@
   import { t } from '../lib/i18n.ts';
   import { files } from '../lib/remote.svelte.ts';
   import { app, pldStale } from '../lib/state.svelte.ts';
+  import Causes from './Causes.svelte';
   import Change from './Change.svelte';
   import Lines from './Lines.svelte';
   import NoFile from './NoFile.svelte';
@@ -38,7 +40,7 @@
   {#each regions as r (r)}
     <h3>{t(`region.${r}`)}</h3>
     <Lines label={t('chart.read', { label: t(`region.${r}`) })} lines={[{ label: 'R$/MWh', values: w.values[r]! }]} domain={[0, w.top]} fmt={reais} exact={price} height={72} fill
-      when={i => fmtDayTime(w.start + i * p.stepMin * 60e3)} ticks={dayTicks(w.start, w.n, p.stepMin)} />
+      when={i => fmtDayTime(w.start + i * p.stepMin * 60e3)} ticks={dayTicks(w.start, w.n, p.stepMin)} save={{ title: `${p === pld ? 'PLD' : 'CMO'}, ${t(`region.${r}`)}`, source: `${p === pld ? 'CCEE' : 'ONS'} (CC BY 4.0), ${p.dataTo.slice(0, 10)}`, unit: 'R$/MWh', stamp: i => localIso(w.start + i * p.stepMin * 60e3) }} />
   {/each}
 {/snippet}
 
@@ -65,6 +67,8 @@
 {#if stale && pld}<p class="gap"><strong>{t('market.stale', { date: fmtDay(Date.parse(pld.dataTo)) })}</strong></p>{/if}
 {#if stale || files.pld.state === 'failed'}{@render marginal()}{@render spot()}{:else}{@render spot()}{@render marginal()}{/if}
 
+<Causes />
+
 <h2>{t('market.spread')}</h2>
 <label class="pick">{t('market.pair')}
   <select bind:value={pair}>{#each PAIRS as [x, y] (x + y)}<option value={`${x}>${y}`}>{t(`region.${x}`)} – {t(`region.${y}`)}</option>{/each}</select>
@@ -72,9 +76,9 @@
 {#if ex && spread}
   {const start = $derived(Date.parse(ex.start))}
   <h3>{t('market.spreadOf', { a: t(`region.${a}`), b: t(`region.${b}`) })}</h3>
-  <Lines label={t('chart.read', { label: t('market.spread') })} lines={[{ label: t('market.spread'), values: spread }]} domain={wide(spread)} fmt={reais} exact={price} height={80} when={i => fmtDayTime(start + i * 3600e3)} ticks={dayTicks(start, 168, 60)} />
+  <Lines label={t('chart.read', { label: t('market.spread') })} lines={[{ label: t('market.spread'), values: spread }]} domain={wide(spread)} fmt={reais} exact={price} height={80} when={i => fmtDayTime(start + i * 3600e3)} ticks={dayTicks(start, 168, 60)} save={{ title: t('market.spreadOf', { a: t(`region.${a}`), b: t(`region.${b}`) }), source: `CCEE (CC BY 4.0), ${ex.dataTo.slice(0, 10)}`, unit: 'R$/MWh', stamp: i => localIso(start + i * 3600e3) }} />
   <h3>{t('market.flowSame', { a: t(`region.${a}`), b: t(`region.${b}`) })}</h3>
-  <Lines label={t('chart.read', { label: t('flow.title') })} lines={[{ label: t('flow.actual'), values: ex.corridors[pair]!.actual.map(v => (v === null ? null : v / 1000)) }]} fmt={v => `${short(v)}\u00a0GW`} height={80} when={i => fmtDayTime(start + i * 3600e3)} ticks={dayTicks(start, 168, 60)} />
+  <Lines label={t('chart.read', { label: t('flow.title') })} lines={[{ label: t('flow.actual'), values: ex.corridors[pair]!.actual.map(v => (v === null ? null : v / 1000)) }]} fmt={v => `${short(v)}\u00a0GW`} height={80} when={i => fmtDayTime(start + i * 3600e3)} ticks={dayTicks(start, 168, 60)} save={{ title: t('market.flowSame', { a: t(`region.${a}`), b: t(`region.${b}`) }), source: `ONS (CC BY 4.0), ${ex.dataTo.slice(0, 10)}`, unit: 'GW', stamp: i => localIso(start + i * 3600e3) }} />
 {:else}<p class="gap">{t('status.noData')}</p>{/if}
 
 <style>

@@ -36,6 +36,7 @@
   const heat = $derived(files.hours.value ? cutHours(files.hours.value.rows, app.area, plant) : []);
   const daytime = $derived(daytimeShare(heat.find(h => h.d === month)?.mw ?? []));
   const options: (Plant | 'all')[] = ['all', 'wind', 'solar'];
+  const save = (what: string) => ({ title: `${t('curt.notGenerated')}, ${what}, ${t(`region.${app.area}`)}, ${t(plant === 'all' ? 'curt.all' : `source.${plant}`)}`, source: `ONS, GNRa (CC BY 4.0), ${f?.dataTo.slice(0, 10)}` });
   const unfinished = (d: string) => d === f!.dataTo.slice(0, 7);
 </script>
 
@@ -60,15 +61,15 @@
     <h2>{t('curt.hours')}</h2>
     {#if daytime !== null}<p class="lead">{t('curt.daytime', { month: fmtMonthYear(dateMs(month)), value: share(daytime) })}</p>{/if}
     <p class="time">{t('curt.hoursNote')}</p>
-    <HeatMap label={t('chart.read', { label: t('curt.hours') })} rows={heat} />
+    <HeatMap label={t('chart.read', { label: t('curt.hours') })} rows={heat} save={save(t('curt.hours'))} />
   {/if}
 
   <h2>{t('curt.daily')}</h2>
   <p class="time">{t('status.dataTo', { date: fmtDay(Date.parse(f.dataTo)) })}</p>
-  <ReasonBars label={t('chart.read', { label: t('curt.daily') })} rows={days} when={d => fmtDay(dateMs(d))} ticks={days.flatMap((d, i) => (i % 15 === 0 && i < 55 ? [{ i, label: fmtDayShort(dateMs(d.d)) }] : []))} />
+  <ReasonBars label={t('chart.read', { label: t('curt.daily') })} rows={days} when={d => fmtDay(dateMs(d))} ticks={days.flatMap((d, i) => (i % 15 === 0 && i < 55 ? [{ i, label: fmtDayShort(dateMs(d.d)) }] : []))} save={save(t('curt.daily'))} />
 
   <h2>{t('curt.monthly')}</h2>
-  <ReasonBars label={t('chart.read', { label: t('curt.monthly') })} rows={months} when={d => fmtMonthYear(dateMs(d)) + (unfinished(d) ? ` (${t('curt.partial')})` : '')} mark={joined > 0 ? { i: joined, label: t('curt.solarFrom') } : null} ticks={months.flatMap((m, i) => (m.d.endsWith('-01') ? [{ i, label: m.d.slice(0, 4) }] : []))} />
+  <ReasonBars label={t('chart.read', { label: t('curt.monthly') })} rows={months} when={d => fmtMonthYear(dateMs(d)) + (unfinished(d) ? ` (${t('curt.partial')})` : '')} mark={joined > 0 ? { i: joined, label: t('curt.solarFrom') } : null} ticks={months.flatMap((m, i) => (m.d.endsWith('-01') ? [{ i, label: m.d.slice(0, 4) }] : []))} save={save(t('curt.monthly'))} />
 
   <h2>{t('curt.yearly')}</h2>
   <ul class="meters">

@@ -1,18 +1,23 @@
 <script lang="ts">
   // Line chart with a reading line. The pointer, touch and arrow keys all move the same hidden slider.
   import type { Series } from '../data/files.ts';
+  import { t } from '../lib/i18n.ts';
+  import Save from './Save.svelte';
 
   interface Line { label: string; values: Series; color?: string; width?: number; dash?: string; faint?: number; legend?: boolean }
-  let { label, lines, when, ticks, fmt, height = 110, domain, reference, fill = false, resting, exact }: {
+  let { label, lines, when, ticks, fmt, height = 110, domain, reference, fill = false, resting, exact, save }: {
     label: string; lines: Line[]; when: (i: number) => string; ticks: { i: number; label: string }[]; fmt: (v: number) => string;
     height?: number; domain?: [number, number]; reference?: { v: number; label: string }; fill?: boolean;
     /** Point read out while nothing is selected. Default: the last value. */
     resting?: number;
     /** Format of the value read out, when finer than the axis. */
     exact?: (v: number) => string;
+    /** Makes the chart downloadable. `stamp` is the machine-readable name of a point. */
+    save?: { title: string; source: string; unit: string; stamp: (i: number) => string };
   } = $props();
 
   const LEFT = 46, TOP = 8;
+  let svg = $state<SVGSVGElement>();
   let width = $state(0);
   let at = $state<number | null>(null);
   const n = $derived(Math.max(1, ...lines.map(l => l.values.length)));
@@ -44,13 +49,18 @@
     <span class="when">{when(index)}</span>
     {#each lines as l (l.label)}{#if l.legend !== false}<span class="key"><svg width="16" height="8"><line x1="0" x2="16" y1="4" y2="4" stroke={l.color ?? 'var(--ink)'} stroke-width={l.width ?? 2} stroke-dasharray={l.dash} opacity={l.faint ?? 1} /></svg>{#if lines.length > 1}{l.label}&nbsp;{/if}<b>{read(l)}</b></span>{/if}{/each}
   </div>
+  <div class="tool">
+    {#if save}{const s = $derived(save)}<Save {svg} legend={lines.filter(l => l.legend !== false).map(l => ({ label: l.label, color: l.color ?? 'var(--ink)' }))}
+      table={() => ({ title: s.title, source: s.source, head: [t('save.time'), ...lines.map(l => `${l.label} (${s.unit})`)], rows: Array.from({ length: n }, (_, i) => [s.stamp(i), ...lines.map(l => l.values[i] ?? null)]) })} />{/if}
+  </div>
   <div class="plot" bind:clientWidth={width} style:height={`${height + 18}px`}>
     {#if width > 0}
-      <svg {width} height={height + 18} aria-hidden="true">
+      <svg bind:this={svg} {width} height={height + 18} aria-hidden="true">
         {#each marks as m (m)}<line class="grid" x1={LEFT} x2={width - 6} y1={y(m)} y2={y(m)} /><text class="y" x={LEFT - 6} y={y(m) + 4}>{fmt(m)}</text>{/each}
         {#if range[0] < 0}<line class="zero" x1={LEFT} x2={width - 6} y1={y(0)} y2={y(0)} />{/if}
         {#if fill && lines[0]}<path d={`M${x(0)} ${y(0)}` + path(lines[0].values.map(v => v ?? 0)).replace('M', 'L') + `L${x(lines[0].values.length - 1)} ${y(0)}z`} fill={lines[0].color ?? 'var(--ink)'} opacity="0.14" />{/if}
         {#each lines as l (l.label)}<path d={path(l.values)} fill="none" stroke={l.color ?? 'var(--ink)'} stroke-width={l.width ?? 2} stroke-dasharray={l.dash} stroke-linejoin="round" opacity={l.faint ?? 1} />{/each}
+        {#each lines as l (l.label)}{#each l.values as v, i (i)}{#if v !== null && l.values[i - 1] == null && l.values[i + 1] == null}<circle cx={x(i)} cy={y(v)} r="2.8" fill={l.color ?? 'var(--ink)'} />{/if}{/each}{/each}
         {#if reference}<line class="ref" x1={LEFT} x2={width - 6} y1={y(reference.v)} y2={y(reference.v)} /><text class="reflabel" x={width - 6} y={y(reference.v) - 5}>{reference.label}</text>{/if}
         {#if at !== null}<line class="cross" x1={x(index)} x2={x(index)} y1={TOP - 4} y2={height} />{#each lines as l (l.label)}{#if l.legend !== false && l.values[index] != null}<circle cx={x(index)} cy={y(l.values[index]!)} r="3.5" fill={l.color ?? 'var(--ink)'} />{/if}{/each}{/if}
         {#each ticks as k (k.i)}<text class="x" x={x(k.i)} y={height + 14}>{k.label}</text>{/each}
@@ -62,7 +72,8 @@
 </div>
 
 <style>
-  .chart { margin: 4px 0 10px; }
+  .chart { margin: 4px 0 10px; display: flex; flex-direction: column; }
+  .tool { display: flex; order: 2; }
   .read { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 13px; color: var(--ink-2); min-height: 19px; }
   .key { white-space: nowrap; display: inline-flex; align-items: center; }
   .key svg { margin-right: 4px; }

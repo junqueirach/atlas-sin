@@ -36,6 +36,9 @@ const DATA: Record<string, unknown> = {
     dataTo: day(1), months: [prior, month], mean: every(() => [80000, 100000]), ramps: every(() => [40000, 47500]),
     day: every(() => ({ load: Array(24).fill(90000), rest: Array.from({ length: 24 }, (_, h) => (h === 10 ? 41000 : h === 19 ? 88500 : 60000)) })),
   },
+  hours: { start: localIso(midnight - 480 * 3600e3), dataTo: localIso(midnight - 3600e3 - 48 * 3600e3), regions: each(() => ({ sun: Array.from({ length: 432 }, (_, i) => (i % 24 === 12 ? 9000 : 0)), cut: Array.from({ length: 432 }, (_, i) => (i % 24 === 12 ? 500 : 0)) })) },
+  range: { from: day(365), dataTo: day(1), areas: every(() => Object.fromEntries(['load', 'hydro', 'wind', 'solarAll', 'thermalAll'].map(k => [k, Array(24).fill([0, 10, 20, 30, 40, 50, 1000])]))), corridors: Object.fromEntries(['S-SE', 'SE-NE', 'N-SE', 'N-NE'].map(c => [c, Array(24).fill([-9000, -8000, -4000, 0, 4000, 8000, 9000])])) },
+  plan: { days: { [day(0)]: every(() => ({ load: Array.from({ length: 48 }, (_, i) => (i === 38 ? 110200 : 95000)), hydro: Array(48).fill(50000), renewable: Array(48).fill(40000), thermal: Array(48).fill(8000) })) } },
   status: { reservoirs: { dataTo: day(1), tried: new Date().toISOString(), ok: true } },
 };
 
@@ -98,6 +101,11 @@ test('evening ramp and what changed', async ({ page }) => {
   await page.goto('/en/');
   await expect(panel).toContainText(/rose from 41\.0\sGW at 10:00 to 88\.5\sGW at 19:00/);
   await expect(panel).toContainText('20% below a week earlier');
+  await expect(panel).toContainText(/peak planned for today is 110\.2\sGW, at 19:00/);
+  await expect(panel).toContainText(/demand was 12\.4\sGW above plan/);
+  await expect(panel).toContainText('Outside the usual range for this hour: 5 of 9 figures');
+  await page.goto('/en/?tab=market');
+  await expect(panel).toContainText('Price and its cause');
   await page.goto('/en/?tab=reservoirs');
   await expect(panel).toContainText('It is 11.4 points above the same day in 2025');
   await page.goto('/en/?tab=curtailment');
@@ -108,6 +116,22 @@ test('evening ramp and what changed', async ({ page }) => {
   const before = await map.getAttribute('aria-valuetext');
   await page.keyboard.press('ArrowDown');
   await expect(map).not.toHaveAttribute('aria-valuetext', before!);
+});
+
+test('a chart can be saved as a table and as a picture', async ({ page }) => {
+  const { readFileSync } = await import('node:fs');
+  await serve(page);
+  await page.goto('/pt/?tab=curtailment');
+  const menu = page.locator('details', { hasText: 'Baixar' }).last();
+  const pick = async (name: string) => { await menu.locator('summary').click(); const d = page.waitForEvent('download'); await menu.getByRole('button', { name }).click(); return d; };
+  const csv = await pick('Tabela');
+  expect(csv.suggestedFilename()).toMatch(/^atlas-sin-energia-nao-gerada-.*\.csv$/);
+  const text = readFileSync(await csv.path(), 'utf8');
+  expect(text).toContain('Período;');
+  expect(text).toContain('ONS, GNRa (CC BY 4.0)');
+  const png = readFileSync(await (await pick('Imagem')).path());
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  expect(png.length).toBeGreaterThan(5000);
 });
 
 test('reservoir list sorts, and terms explain themselves', async ({ page }) => {

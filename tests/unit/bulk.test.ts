@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { curtailment, daysWithoutDistributed, demandFile, exchangesFile, hourlyReadings, local, localIso, mergeArchive, pldRows, priceFile, reservoirsFile, type Row } from '../../src/data/bulk.ts';
+import { curtailment, daysWithoutDistributed, demandFile, exchangesFile, hourlyReadings, hoursFile, local, localIso, mergeArchive, planDay, pldRows, priceFile, rangeFile, reservoirsFile, solarHours, type Row } from '../../src/data/bulk.ts';
 import { clean } from '../../src/data/clean.ts';
 import { gridOf, slotOf } from '../../src/data/slots.ts';
-import { cutHours, cutsBy, cutShare, daytimeShare, hourly, levelChange, monthly, priceChange, rampOf, sumCuts } from '../../src/data/summary.ts';
+import { causes, cutHours, cutsBy, cutShare, daytimeShare, hourly, levelChange, monthly, placeIn, priceChange, rampOf, sumCuts } from '../../src/data/summary.ts';
 import { REGIONS, type Reading } from '../../src/data/types.ts';
 
 const T = '2026-12-23 12:00:00';
@@ -157,3 +157,45 @@ describe('changes', () => {
     expect(daytimeShare(m!.mw)).toBe(0.5);
   });
 });
+
+describe('price and its cause', () => {
+  const start = Date.parse('2026-11-01T00:00:00-03:00'), N = 240;
+  const at = (i: number) => localIso(start + i * 3600e3).slice(0, 13);
+  const map = (f: (h: number) => number, n = N) => new Map(Array.from({ length: n }, (_, i) => REGIONS.map(r => [at(i) + r, f(i % 24)] as [string, number])).flat());
+  const prices = (f: (h: number) => number | null, n = N) => { const s = Array.from({ length: n }, (_, i) => f(i % 24)); return { start: localIso(start), dataTo: '', stepMin: 60, regions: { N: s, NE: s, SE: s, S: s } }; };
+  const f = hoursFile(map(h => (h === 12 ? 1000 : 0)), map(h => (h === 12 ? 90 : h === 20 ? 10 : 0), N + 5), 10);
+  it('covers the hours both sources have', () => { expect([f.start, f.dataTo]).toEqual(['2026-11-01T00:00:00-03:00', '2026-11-10T23:00:00-03:00']); });
+  it('averages by hour of the day and weighs lost energy against a marginal cost of nothing', () => {
+    const c = causes(f, prices(h => (h >= 8 && h < 14 ? 0 : 80)), prices(() => 57), 'BR')!;
+    expect([c.days, c.sun[12], c.cut[12], c.cmo[12], c.cmo[20], c.pld![5]]).toEqual([10, 4000, 360, 0, 80, 57]);
+    expect(c.lowHours).toBe(0.25);
+    expect(c.lowCut).toBeCloseTo(0.9);
+  });
+  it('drops the spot price when it shares less than a week, and gives up without marginal cost', () => {
+    expect(causes(f, prices(() => 5), prices(() => 57, 100), 'S')!.pld).toBeNull();
+    expect(causes(f, prices(() => null), null, 'S')).toBeNull();
+  });
+});
+
+describe('usual range', () => {
+  it('ranks a value among the same hour of the past year', () => {
+    const rows = Array.from({ length: 21 }, (_, d) => Array.from({ length: 24 }, (_, h) => REGIONS.map(id => bal(id, 1000 + d * 10, 100, 50, h === 12 ? 500 : 0, 2000, 0, `2026-11-${String(d + 1).padStart(2, '0')} ${String(h).padStart(2, '0')}:00:00`))).flat()).flat();
+    const f = rangeFile(rows, [flow('SE', 'S', 300, 300, '2026-11-05 12:00:00')]);
+    expect(f.areas.S.hydro[3]).toEqual([1000, 1010, 1050, 1100, 1150, 1190, 1200]);
+    expect(f.areas.BR.solarAll[12]![0]).toBe(2000);
+    expect(f.corridors['S-SE']![12]![0]).toBe(-300);
+    expect(placeIn(f.areas.S.hydro[3]!, 1195).word).toBe('high');
+    expect(placeIn(f.areas.S.hydro[3]!, 900)).toEqual({ at: 0, word: 'low' });
+    expect(placeIn(f.areas.S.hydro[3]!, 1100)).toEqual({ at: 0.5, word: 'usual' });
+  });
+});
+
+describe('plan for the day', () => {
+  const rows = Array.from({ length: 48 }, (_, i) => REGIONS.map(id => ({ num_patamar: i + 1, cod_subsistema: id, val_demanda: '100.4', val_geracao_renovavel: '10', val_geracao_hidraulica: '80', val_geracao_termica: '10' }))).flat();
+  it('adds the regions up, and refuses a plan with a hole', () => {
+    expect(planDay(rows).BR.load[47]).toBe(402);
+    expect(() => planDay(rows.slice(1))).toThrow('191 of 192');
+  });
+});
+
+it('solar by hour leaves out nothing but bad days', () => { expect(solarHours(day()).get('2026-12-23T12SE')).toBe(30500); });

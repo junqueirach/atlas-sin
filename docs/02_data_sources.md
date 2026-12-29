@@ -136,3 +136,10 @@ Dataset `pld_horario` at `https://dadosabertos.ccee.org.br`, a CKAN portal: `/ap
 ## Where the facts came from
 
 ONS files and feed read directly. Public projects read for context: `intermittentnrg/intermittent-ons-sns-sqs` (archive of the live feed), `cylindratis/luz`, `pcwaguilera/curtailment-ons`, `caissonpoint/ons-dashboard`, `Gusb1904/MVP2---Engenharia-de-Dados`, and `electricitymaps/electricitymaps-contrib` (issues 8667 and 9045, parser `ONS.py`).
+
+## Checked for the second version (29 Dec 2026)
+
+- **Live against hourly, 139 hours of 20 to 26 Dec** (25th left out): means agree within 1% for load, hydro, wind and solar, and 3% for thermal, once nuclear and distributed generation are merged as in the hourly file. So a live value can be placed in the past year's range.
+- **Plan (`balanco_dessem_geral/BALANCO_DESSEM_GERAL_YYYY_MM_DD`)**: 192 rows, 48 half-hours by 4 regions, one file a day. Its demand includes distributed generation, like the live load. Its "renewable" is about 5 to 7 GW above wind plus solar: it also holds biomass and small hydro. Do not compare it with wind plus solar.
+- `INTERCAMBIO_NACIONAL_2025` has no `val_intercambioprogmwmed` column; the 2026 file does.
+- For the plant map: `subestacao` (1,685 rows with latitude and longitude), `linha-transmissao` (2,353 lines, end substations by name), `fator-capacidade-2` (coordinates of wind and solar groups), `energia-vertida-turbinavel` (hourly spill by hydro plant, files from 2015).

@@ -100,9 +100,9 @@ class AppState {
   #loadTab(): void {
     if (this.tab === 'reservoirs') void files.reservoirs.load();
     if (this.tab === 'exchanges' || this.tab === 'market') void files.exchanges.load();
-    if (this.tab === 'market') { void files.pld.load(); void files.cmo.load(); }
+    if (this.tab === 'market') { void files.pld.load(); void files.cmo.load(); void files.cause.load(); }
     if (this.tab === 'curtailment') { void files.curtailment.load(); void files.hours.load(); }
-    if (this.tab === 'overview') void files.demand.load();
+    if (this.tab === 'overview') { void files.demand.load(); void files.plan.load(); void files.range.load(); }
   }
 
   #polling = false;

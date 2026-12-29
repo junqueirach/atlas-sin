@@ -1,6 +1,6 @@
 # Atlas SIN
 
-[Português](#português) · Version 0.1.0 · [What changed](CHANGELOG.md)
+[Português](#português) · [Version and changes](CHANGELOG.md)
 
 A map of Brazil's interconnected power system (SIN) in Portuguese, English and Spanish: live generation, reservoirs, flows, prices and curtailment. It runs in the browser, with no account, cookies or trackers. Independent, not affiliated with ONS, CCEE, ANEEL or EPE.
 
@@ -67,7 +67,7 @@ If the live feed cannot be reached and there is no `public/data`, the developmen
 | `scripts/` | start, data jobs, checks |
 | `public/` | files served as they are; `public/data` is made by the jobs |
 | `tests/` | unit and browser tests, with their sample data |
-| `docs/` | product, data sources, design, publishing; `docs/notes` is the original brief |
+| `docs/` | product, data sources, design, publishing |
 
 ### Data jobs
 

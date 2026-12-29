@@ -23,6 +23,7 @@ Rules for the jobs:
 - Daily run at 15:20 UTC, since ONS files were seen being rewritten between 13:35 and 15:10 UTC.
 - Stream the large CSV files, or read the Parquet versions. Do not load 58 MB into memory as text.
 - `archive.json` holds 7 days at 30-minute steps and marks each row `live` or `hourly`. Start each run from the version already published on the site, not from Git, so that the repository does not grow with every run.
+- Exception: `scripts/seed` keeps the finished monthly curtailment totals (55 KB), so that a first run reads three months instead of five years. Refresh it before a release with `npm run seed`.
 
 **GitHub Actions and GitHub Pages** are the default: free for a public repository, and no server to look after. Scheduled runs can start late and stop after 60 days without repository activity, so the page must work with an old archive: it reads the live feed itself and shows the gap. Make the base path configurable, so that a custom domain or another host works without code changes.
 

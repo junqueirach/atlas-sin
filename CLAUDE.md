@@ -25,7 +25,7 @@ Vite, TypeScript (strict), Svelte 5, `d3-geo` for the projection, plain CSS with
 - Trim every string from ONS CSV files: ids come padded (`"N  "`).
 - Internal flow sign: positive means from the first region named to the second.
 - Code and comments in English.
-- The version is in `package.json` only, and the About page shows it. For a release: `npm version` and an entry in `CHANGELOG.md`.
+- The version is in `package.json` only, and the About page shows it. For a release: `npm run data`, `npm run seed`, `npm version` and an entry in `CHANGELOG.md`.
 - `docs/notes/` is the original brief, kept for history.
 
 ## Definition of done for any change

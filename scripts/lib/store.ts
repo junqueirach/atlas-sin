@@ -17,6 +17,10 @@ export async function save(name: string, value: unknown): Promise<void> {
 export async function load<T>(name: string): Promise<T | null> {
   try { return JSON.parse(await readFile(new URL(`${name}.json`, DATA), 'utf8')) as T; } catch { return null; }
 }
+/** Finished months kept in the repository (scripts/seed.mjs), for a computer that has no file yet. */
+export async function seed<T>(name: string): Promise<T | null> {
+  try { return JSON.parse(await readFile(new URL(`../seed/${name}.json`, import.meta.url), 'utf8')) as T; } catch { return null; }
+}
 /**
  * Brings the files the site already serves, so that the history does not live in Git. A 404 is a file not made yet. Anything
  * else stops the run: carrying on would publish the site without that file.

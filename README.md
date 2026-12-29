@@ -27,7 +27,7 @@ A map of Brazil's interconnected power system (SIN) in Portuguese, English and S
    - **Windows:** double-click `start-site.bat`. Windows may warn about a downloaded file: "More info", then "Run anyway".
    - **Mac or Linux:** open a terminal in the folder and run `sh start-site.command`.
 
-The first start installs what is missing and offers to download the data: about 260 MB, 10 minutes or more. Later starts take seconds, and offer an update when the data are more than 20 hours old. The site opens at http://localhost:5173 in the language of your browser. Keep the window open while you use it.
+The first start installs what is missing and offers to download the data: about 30 MB, a few minutes. Later starts take seconds, and offer an update when the data are more than 20 hours old. The site opens at http://localhost:5173 in the language of your browser. Keep the window open while you use it.
 
 In Chrome or Edge, the install button in the address bar gives the site its own window and icon. The start file must still be running.
 
@@ -39,7 +39,7 @@ O Atlas SIN é um mapa do Sistema Interligado Nacional: geração ao vivo, reser
 2. Baixe este projeto (**Code**, **Download ZIP**) e descompacte.
 3. No Windows, dê dois cliques em `start-site.bat`. No Mac ou Linux, abra um terminal na pasta e rode `sh start-site.command`.
 
-Na primeira vez, o programa instala o que falta e oferece baixar os dados: cerca de 260 MB, 10 minutos ou mais. Tecle Enter para aceitar. O site abre no navegador, em http://localhost:5173. Deixe a janela aberta durante o uso.
+Na primeira vez, o programa instala o que falta e oferece baixar os dados: cerca de 30 MB, alguns minutos. Tecle Enter para aceitar. O site abre no navegador, em http://localhost:5173. Deixe a janela aberta durante o uso.
 
 ## Work on the code
 
@@ -54,6 +54,7 @@ If the live feed cannot be reached and there is no `public/data`, the developmen
 | Command | |
 |---|---|
 | `npm start` | what the start files run |
+| `npm run seed` | before a release: adds newly finished months to `scripts/seed` |
 | `npm run probe` | checks every source from this computer |
 | `npm run check`, `npm test` | types; data logic |
 | `npm run build` | translation check, build, sample-data check |
@@ -103,13 +104,14 @@ After that it runs every 30 minutes, with the daily files at 15:20 UTC. GitHub s
 
 - **The start files** run one Node script, `scripts/start.mjs`, for all systems. It serves the build, not the development server: lighter, and it never holds sample data.
 - **Installable**: the build writes one app manifest per language, named from `src/site.config.ts`.
+- **Finished months of curtailment** are kept in `scripts/seed` (55 KB, from the ONS files), so that a first start reads three months instead of five years: 30 MB instead of 260.
 - **The version** is in `package.json` only; the About page shows it.
 
 ## Licence
 
 The code is under the [MIT licence](LICENSE), by Luiz Junqueira ([LinkedIn](https://www.linkedin.com/in/luizjunqueira/), junqueira.ch@gmail.com).
 
-**The licence does not cover the data**, neither what the jobs download nor what is in this repository (`public/data/pld.json`, `tests/support/`). They belong to their sources:
+**The licence does not cover the data**, neither what the jobs download nor what is in this repository (`public/data/pld.json`, `scripts/seed/`, `tests/support/`). They belong to their sources:
 
 | Source | Terms |
 |---|---|

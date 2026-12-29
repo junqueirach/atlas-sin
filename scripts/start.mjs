@@ -46,7 +46,7 @@ try { status = JSON.parse(readFileSync('public/data/status.json', 'utf8')); } ca
 const age = (Date.now() - Date.parse(status.reservoirs?.tried ?? 0)) / 3600e3;
 let update = false;
 if (missing.includes('reservoirs')) {
-  console.log('The daily data are not on this computer yet. The download is about 260 MB and can take 10 minutes or more.');
+  console.log('The daily data are not on this computer yet. The download is about 30 MB and takes a few minutes.');
   console.log('Without it, only the live reading and the spot price are shown.');
   update = await ask('Download now?');
 } else if (missing.length) {

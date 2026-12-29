@@ -8,7 +8,7 @@ import { damsOf, groupsOf, heatOf, placesOf, inService, linesOf, type PlantsFile
 import { LIVE_URL, parseLive } from '../src/data/live.ts';
 import type { Reading } from '../src/data/types.ts';
 import { AGENT, read, readYear } from './lib/ons.ts';
-import { job, load, pullPublished, reloadStatus, save } from './lib/store.ts';
+import { job, load, pullPublished, reloadStatus, save, seed } from './lib/store.ts';
 
 const asked = process.argv.slice(2);
 const now = new Date(Date.now() - 3 * 3600e3); // Brasília civil time in the UTC fields
@@ -120,10 +120,10 @@ if (wants('daily')) {
     const FIRST = { wind: '2021-10', solar: '2024-04' }; // first file ONS publishes for each
     const columns = ['id_subsistema', 'id_estado', 'nom_usina', 'id_ons', 'din_instante', 'val_geracao', 'cod_razaorestricao', 'val_geracaonaorealizadaapurada'];
     const month = (off: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + off, 1)).toISOString().slice(0, 7);
-    const held = await load<CurtailmentFile>('curtailment');
+    const held = (await load<CurtailmentFile>('curtailment')) ?? (await seed<CurtailmentFile>('curtailment'));
     const days = new Map((held?.days ?? []).map(d => [d.d + d.p + d.r, d]));
     const totals = new Map((held?.months ?? []).map(m => [m.d + m.p + m.r, m]));
-    const heldHours = await load<CurtailmentHoursFile>('curtailment_hours');
+    const heldHours = (await load<CurtailmentHoursFile>('curtailment_hours')) ?? (await seed<CurtailmentHoursFile>('curtailment_hours'));
     const hours = new Map((heldHours?.rows ?? []).map(m => [m.d + m.p + m.r, m]));
     const timed = new Set((heldHours?.rows ?? []).map(m => m.d + m.p));
     const have = new Set((held?.months ?? []).map(m => m.d + m.p).filter(k => timed.has(k)));

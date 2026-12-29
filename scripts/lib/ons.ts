@@ -10,11 +10,11 @@ const CACHE = new URL('../../.cache/', import.meta.url);
 /** Downloads a Parquet file once per version. null when ONS has not published it (yet). */
 async function download(path: string): Promise<string | null> {
   // A dropped connection is tried again. A refusal is not.
-  for (let left = 2; ; left--) {
+  for (let left = 4, wait = 3000; ; left--, wait *= 2) {
     try { return await fetchFile(path); } catch (e) {
       if (left === 0 || /^HTTP/.test((e as Error).message)) throw e;
       console.log(`  ${path}: ${(e as Error).message}, trying again`);
-      await new Promise(r => setTimeout(r, 3000));
+      await new Promise(r => setTimeout(r, wait));
     }
   }
 }
@@ -33,7 +33,9 @@ async function fetchFile(path: string): Promise<string | null> {
   }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const part = new URL(file.href + '.part');
-  await writeFile(part, Buffer.from(await res.arrayBuffer()));
+  const body = Buffer.from(await res.arrayBuffer());
+  await writeFile(part, body);
+  console.log(`  ${path.split('/').pop()} ${(body.length / 1e6).toFixed(1)} MB`);
   await rename(part, file);
   await writeFile(tag, res.headers.get('etag') ?? '');
   return decode(file);

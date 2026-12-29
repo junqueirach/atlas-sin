@@ -45,3 +45,10 @@ After that it runs every 30 minutes, with the daily files at 15:20 UTC. GitHub s
 - Main reservoirs are those with a maximum of 1,000 MW-months or more, from the bulk files, not from the live list.
 - A service worker keeps the last page and data for when there is no network.
 - Font: Source Sans 3 (SIL Open Font Licence), served by the site.
+
+### Second version
+
+- **Plants tab**: a sixth tab with its own file (22 KB compressed), fetched only when opened. Lines fall in three classes told apart by width and dash, not colour: 230 to 440 kV, 500 to 765 kV, direct current. The first class is hidden on phones.
+- **Lines left out**: a line is not drawn when its ends are further apart than 1.5 times its length plus 25 km (150 km when the length is missing). The page shows the count.
+- **Usual range**: hourly figures are averages, a live reading is a moment. The range for a live reading is taken between the two nearest hours, so that nothing jumps when the hour turns.
+- **Downloads** are made in the browser, with no library.

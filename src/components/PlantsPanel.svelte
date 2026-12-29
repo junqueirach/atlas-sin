@@ -17,18 +17,19 @@
   const spilled = $derived(wasted(true)), cut = $derived(wasted(false));
   const total = (x: Plant[]) => x.reduce((s, p) => s + p.lost!, 0);
   const picked = $derived(f?.plants.find(p => p.id === app.pick) ?? null);
+  const monthHours = $derived(f ? new Date(Date.UTC(+f.month.slice(0, 4), +f.month.slice(5), 0)).getUTCDate() * 24 : 0);
   const CLASSES = ['ac', 'ehv', 'dc'] as const;
 </script>
 
 {#snippet list(rows: Plant[], lost: boolean)}
   <ol>
-    {#each rows as p (p.id)}<li><button aria-pressed={app.pick === p.id} onclick={() => (app.pick = app.pick === p.id ? null : p.id)}><span><i style:background={`var(--${p.kind})`}></i>{p.name}</span><span class="mw">{lost ? energyText(p.lost!) : powerText(p.mw)}</span></button></li>{/each}
+    {#each rows as p (p.id)}<li><button aria-pressed={app.pick === p.id} onclick={() => app.choose(p.id)}><span><i style:background={`var(--${p.kind})`}></i>{p.name}</span><span class="mw">{lost ? energyText(p.lost!) : powerText(p.mw)}</span></button></li>{/each}
   </ol>
 {/snippet}
 
 {#if f}
   <div class="choice" role="group" aria-label={t('plants.show')}>
-    {#each ['size', 'lost'] as const as m (m)}<button aria-pressed={app.plants === m} onclick={() => (app.plants = m)}>{t(`plants.${m}`)}</button>{/each}
+    {#each ['size', 'lost'] as const as m (m)}<button aria-pressed={app.plants === m} onclick={() => app.showPlants(m)}>{t(`plants.${m}`)}</button>{/each}
   </div>
   <div aria-live="polite">
     {#if picked}
@@ -37,6 +38,7 @@
         <span>{t(`source.${picked.kind}`)}, {t(`region.${picked.region}`)}</span>
         <span>{t('plants.capacity')}: <b>{powerText(picked.mw)}</b></span>
         <span>{t(picked.kind === 'hydro' ? 'plants.spill' : 'curt.notGenerated')}, {month}: <b>{picked.lost === null ? t('status.noData') : energyText(picked.lost)}</b></span>
+        {#if picked.hours !== undefined && picked.hours < monthHours}<span>{t('plants.short', { value: whole(picked.hours), total: whole(monthHours) })}</span>{/if}
         {#if picked.link}<span>{t('plants.link')}</span>{/if}
       </div>
     {:else}<p class="time">{t('plants.hint')}</p>{/if}

@@ -27,7 +27,7 @@
   let near = $state(false);
   const spot = (e: MouseEvent): [number, number] => { const b = (e.currentTarget as Element).getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   /** A click on a plant is not a click on the region behind it. */
-  function choose(e: MouseEvent) { const id = layer?.find(...spot(e)); if (id && e.detail) { e.stopPropagation(); app.pick = app.pick === id ? null : id; } }
+  function choose(e: MouseEvent) { const id = layer?.find(...spot(e)); if (id && e.detail) { e.stopPropagation(); app.choose(id); } }
   let canvas = $state<HTMLCanvasElement>();
   const small = $derived(width < 560);
 

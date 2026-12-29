@@ -264,5 +264,6 @@
   "plants.straight": "As linhas são retas entre subestações. Não mostram o traçado real.",
   "plants.leftOut": "{value} de {total} circuitos ficaram de fora por falta de localização ou por localização incoerente com o comprimento.",
   "plants.groups": "Eólicas e solares aparecem por conjunto, na subestação que coleta sua energia.",
-  "plants.whole": "Itaipu aparece com a usina inteira, que é do Brasil e do Paraguai em partes iguais."
+  "plants.whole": "Itaipu aparece com a usina inteira, que é do Brasil e do Paraguai em partes iguais.",
+  "plants.short": "Dados de {value} das {total} horas do mês."
 }

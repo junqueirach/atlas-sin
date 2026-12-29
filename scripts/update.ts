@@ -170,6 +170,9 @@ if (wants('daily')) {
       await wanted(`energia_vertida_turbinavel_ho/ENERGIA_VERTIDA_TURBINAVEL_${c.month.replace('-', '_')}`, ['nom_reservatorio', 'val_folgadegeracao', 'val_energiavertidaturbinavel']), today);
     const factor = (k: number) => read(`fator_capacidade_2_di/FATOR_CAPACIDADE-2_${stem(k)}`, FC);
     const groups = groupsOf((await factor(0)) ?? (await factor(-1)) ?? [], c.groups);
+    // A file still being filled would pass a part of the month for the whole.
+    const full = new Date(Date.UTC(+c.month.slice(0, 4), +c.month.slice(5), 0)).getUTCDate() * 24;
+    if (dams.plants.filter(p => p.hours === full).length < dams.plants.length * 0.9) throw new Error(`${c.month}: spill file incomplete`);
     if (!groups.length || !dams.plants.length) throw new Error('plants without a place');
     const lines = linesOf(await wanted('subestacao/SUBESTACAO', ['nom_subestacao', 'id_estado', 'val_latitude', 'val_longitude']),
       await wanted('linha_transmissao/LINHA_TRANSMISSAO', ['id_estado_terminalde', 'id_estado_terminalpara', 'nom_subestacao_de', 'nom_subestacao_para', 'val_niveltensao_kv', 'dat_desativacao', 'dat_entradaoperacao', 'val_comprimento']), today);

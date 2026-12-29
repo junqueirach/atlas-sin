@@ -264,5 +264,6 @@
   "plants.straight": "Lines are drawn straight between substations. They do not show the real route.",
   "plants.leftOut": "{value} of {total} circuits are left out because a location is missing or does not fit the length of the line.",
   "plants.groups": "Wind and solar plants are shown by group, at the substation that collects their power.",
-  "plants.whole": "Itaipu is shown as the whole plant, which Brazil and Paraguay own in equal parts."
+  "plants.whole": "Itaipu is shown as the whole plant, which Brazil and Paraguay own in equal parts.",
+  "plants.short": "Data for {value} of the {total} hours in the month."
 }

@@ -264,5 +264,6 @@
   "plants.straight": "Las líneas son rectas entre subestaciones. No muestran el trazado real.",
   "plants.leftOut": "{value} de {total} circuitos quedaron fuera por falta de ubicación o por una ubicación incoherente con su longitud.",
   "plants.groups": "Las eólicas y solares aparecen por conjunto, en la subestación que recoge su energía.",
-  "plants.whole": "Itaipú aparece con la central completa, que pertenece a Brasil y Paraguay en partes iguales."
+  "plants.whole": "Itaipú aparece con la central completa, que pertenece a Brasil y Paraguay en partes iguales.",
+  "plants.short": "Datos de {value} de las {total} horas del mes."
 }

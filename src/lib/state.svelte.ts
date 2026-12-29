@@ -174,10 +174,14 @@ class AppState {
     this.writeUrl();
   }
 
+  choose(id: string | null): void { this.pick = this.pick === id ? null : id; this.writeUrl(); }
+  showPlants(what: 'size' | 'lost'): void { this.plants = what; this.writeUrl(); }
+
   query(): string {
     const q = new URLSearchParams();
     if (this.tab !== 'overview') q.set('tab', this.tab);
     if (this.area !== 'BR') q.set('region', this.area);
+    if (this.tab === 'plants') { if (this.plants === 'lost') q.set('show', 'lost'); if (this.pick) q.set('plant', this.pick); }
     if (this.cursor !== null) q.set('t', new Date(slotTime(this.cursor)).toISOString().slice(0, 16) + 'Z');
     const s = q.toString();
     return s ? `?${s}` : '';
@@ -190,6 +194,8 @@ class AppState {
     this.tab = TABS.includes(tab) ? tab : 'overview';
     const area = q.get('region') ?? 'BR';
     this.area = AREAS.includes(area) ? (area as Area) : 'BR';
+    this.plants = q.get('show') === 'lost' ? 'lost' : 'size';
+    this.pick = q.get('plant');
     const at = Date.parse(q.get('t') ?? '');
     const slot = slotOf(at);
     this.cursor = Number.isNaN(at) || slot > slotOf(Date.now()) || slot < slotOf(Date.now()) - 2 * SLOTS ? null : slot;

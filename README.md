@@ -12,6 +12,7 @@ Node.js 22.18 or newer.
 npm install
 npm run data        # builds public/data (first time: about 260 MB of downloads, 10 minutes or more)
 npm run dev         # http://localhost:5173/pt/
+# On Windows, double-clicking start-site.bat does the same and opens the browser.
 ```
 
 If the live feed cannot be reached and there is no `public/data`, the development server shows a real sample week and says so. A build never contains it: `scripts/check_dist.mjs` fails if it does.

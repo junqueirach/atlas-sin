@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Checks every data source from THIS machine. Node 20+, no dependencies.
-//   node scripts/probe_sources.mjs          -> table + support/probe_report.json
+//   node scripts/probe_sources.mjs          -> table + .cache/probe_report.json
 // Run it first, and again whenever a source looks broken. It never bypasses a block: it reports it.
 import { writeFile, mkdir } from 'node:fs/promises';
 
@@ -65,6 +65,6 @@ const report = await Promise.all(SOURCES.map(async src => {
   return { name: src.name, ...last };
 }));
 for (const r of report) console.log(`${r.ok ? 'OK  ' : 'FAIL'} ${r.name.padEnd(32)} cors=${String(r.cors).padEnd(20)} ${r.lastModified ?? ''} ${r.detail}`);
-await mkdir('support', { recursive: true });
-await writeFile('support/probe_report.json', JSON.stringify({ at: new Date().toISOString(), report }, null, 2));
-console.log(`\n${report.filter(r => r.ok).length}/${report.length} sources ok. Details: support/probe_report.json`);
+await mkdir('.cache', { recursive: true });
+await writeFile('.cache/probe_report.json', JSON.stringify({ at: new Date().toISOString(), report }, null, 2));
+console.log(`\n${report.filter(r => r.ok).length}/${report.length} sources ok. Details: .cache/probe_report.json`);

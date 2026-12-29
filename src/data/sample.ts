@@ -4,7 +4,7 @@ type Row = Record<Region, Record<'hydro' | 'thermal' | 'wind' | 'solar' | 'nucle
   t: string; flow: Record<string, number>; intl: { argentina: number; paraguai: number; uruguai: number };
 };
 
-/** Reads support/sample/week_*.json. For development and tests only. */
+/** Reads tests/support/sample/week_*.json. For development and tests only. */
 export function parseSampleWeek(file: { rows: unknown[] }): Reading[] {
   return (file.rows as Row[]).map(r => {
     const region = (id: Region) => {

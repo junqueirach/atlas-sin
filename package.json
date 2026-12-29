@@ -2,6 +2,9 @@
   "name": "brazil-grid-atlas",
   "private": true,
   "version": "0.1.0",
+  "description": "Interactive map of Brazil's power system (SIN)",
+  "license": "MIT",
+  "author": "Luiz Junqueira <junqueira.ch@gmail.com> (https://www.linkedin.com/in/luizjunqueira/)",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -26,12 +29,13 @@
     "d3-geo": "^3.1.2"
   },
   "scripts": {
+    "start": "node scripts/start.mjs",
     "dev": "vite",
     "build": "node scripts/check_i18n.mjs && vite build && node scripts/check_dist.mjs",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test -c tests/playwright.config.ts",
     "probe": "node scripts/probe_sources.mjs",
     "data": "node scripts/update.ts",
     "fetch:pld": "node scripts/fetch_pld.ts"

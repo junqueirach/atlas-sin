@@ -27,8 +27,15 @@
   <div>
     <header><h1 id="about-title">{t('nav.about')}</h1><button onclick={() => box?.close()}>{t('nav.close')}</button></header>
     <p>{site.name}. {t('about.intro')} <strong>{t('site.independent')}</strong></p>
+    <dl class="card">
+      <dt>{t('about.version')}</dt><dd>{__VERSION__}</dd>
+      <dt>{t('about.author')}</dt><dd>{site.author.name}, <a href={site.author.linkedin} rel="noopener">LinkedIn</a></dd>
+      <dt>{t('about.email')}</dt><dd><a href={`mailto:${site.author.email}`}>{site.author.email}</a></dd>
+      <dt>{t('about.code')}</dt><dd>MIT</dd>
+    </dl>
     <h2>{t('about.sources')}</h2>
     <ul>{#each SOURCES as s (s.text)}<li><a href={s.href} rel="noopener">{s.name}</a>: {t(s.text)}{#if s.licence}{' '}{t('about.licence')}: {s.licence}.{/if}</li>{/each}</ul>
+    <p>{t('about.dataTerms')}</p>
     <h2>{t('about.updates')}</h2>
     <table><tbody>
       {#each SETS as k (k)}
@@ -55,5 +62,6 @@
   ul { margin: 0; padding-left: 20px; }
   li { margin-bottom: 5px; }
   dt { font-weight: 600; } dd { margin: 0 0 8px; }
+  .card { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 14px 0 0; } .card dd { margin: 0; overflow-wrap: anywhere; }
   th { text-align: left; font-weight: 500; padding: 4px 16px 4px 0; vertical-align: top; } td { padding: 4px 0; }
 </style>

@@ -1,33 +1,77 @@
-# Brazil grid atlas
+# Atlas SIN
 
-A map of Brazil's interconnected power system in Portuguese, English and Spanish: live generation, reservoirs, flows, prices and curtailment. A static site with no server, cookies or trackers. Independent, not affiliated with ONS, CCEE, ANEEL or EPE.
+[Português](#português) · Version 0.1.0 · [What changed](CHANGELOG.md)
 
-The name and address are set in `src/site.config.ts`.
+A map of Brazil's interconnected power system (SIN) in Portuguese, English and Spanish: live generation, reservoirs, flows, prices and curtailment. It runs in the browser, with no account, cookies or trackers. Independent, not affiliated with ONS, CCEE, ANEEL or EPE.
 
-## Run
+![Overview: generation by source and flows between regions](docs/images/overview.png)
 
-Node.js 22.18 or newer.
+| Tab | What it answers |
+|---|---|
+| Overview | What is powering Brazil now, and where is it going? Seven-day replay, plan for the day, comparison with the past year |
+| Reservoirs | How much water is stored, by region and against past years |
+| Exchanges | Flows between regions and with neighbouring countries |
+| Market | Spot price (PLD) and marginal cost (CMO) |
+| Curtailment | Wind and solar energy not generated, by region and reason, since 2021 |
+| Plants and grid | Plants, transmission lines, and energy left unused |
+
+| | |
+|---|---|
+| ![Reservoirs](docs/images/reservoirs.png) | ![Plants and grid](docs/images/plants.png) |
+
+## Use it on your computer
+
+1. Install [Node.js](https://nodejs.org), version 22.18 or newer.
+2. Download this project (**Code**, **Download ZIP**) and unpack it.
+3. Start it:
+   - **Windows:** double-click `start-site.bat`. Windows may warn about a downloaded file: "More info", then "Run anyway".
+   - **Mac or Linux:** open a terminal in the folder and run `sh start-site.command`.
+
+The first start installs what is missing and offers to download the data: about 260 MB, 10 minutes or more. Later starts take seconds, and offer an update when the data are more than 20 hours old. The site opens at http://localhost:5173 in the language of your browser. Keep the window open while you use it.
+
+In Chrome or Edge, the install button in the address bar gives the site its own window and icon. The start file must still be running.
+
+## Português
+
+O Atlas SIN é um mapa do Sistema Interligado Nacional: geração ao vivo, reservatórios, intercâmbios, preços e cortes de geração. Projeto independente, sem vínculo com ONS, CCEE, ANEEL ou EPE.
+
+1. Instale o [Node.js](https://nodejs.org), versão 22.18 ou mais nova.
+2. Baixe este projeto (**Code**, **Download ZIP**) e descompacte.
+3. No Windows, dê dois cliques em `start-site.bat`. No Mac ou Linux, abra um terminal na pasta e rode `sh start-site.command`.
+
+Na primeira vez, o programa instala o que falta e oferece baixar os dados: cerca de 260 MB, 10 minutos ou mais. Tecle Enter para aceitar. O site abre no navegador, em http://localhost:5173. Deixe a janela aberta durante o uso.
+
+## Work on the code
 
 ```
 npm install
-npm run data        # builds public/data (first time: about 260 MB of downloads, 10 minutes or more)
-npm run dev         # http://localhost:5173/pt/
-# On Windows, double-clicking start-site.bat does the same and opens the browser.
+npm run data        # builds public/data
+npm run dev         # http://localhost:5173/pt/, reloads as you edit
 ```
 
 If the live feed cannot be reached and there is no `public/data`, the development server shows a real sample week and says so. A build never contains it: `scripts/check_dist.mjs` fails if it does.
 
 | Command | |
 |---|---|
+| `npm start` | what the start files run |
 | `npm run probe` | checks every source from this computer |
 | `npm run check`, `npm test` | types; data logic |
 | `npm run build` | translation check, build, sample-data check |
 | `npm run test:e2e` | browser tests on the build. First: `npx playwright install` |
 
-## Update
+| Folder | |
+|---|---|
+| `src/` | the site: components, data logic, texts in three languages, map outlines |
+| `pt/`, `en/`, `es/` | the entry page of each language |
+| `scripts/` | start, data jobs, checks |
+| `public/` | files served as they are; `public/data` is made by the jobs |
+| `tests/` | unit and browser tests, with their sample data |
+| `docs/` | product, data sources, design, publishing; `docs/notes` is the original brief |
+
+### Data jobs
 
 - `npm run data` does everything; `node scripts/update.ts live` or `daily` does one part. Downloads are cached in `.cache/`. A failing source keeps its previous file and is recorded in `public/data/status.json`.
-- **Spot price (PLD), by hand:** `npm run fetch:pld`, then commit `public/data/pld.json`. CCEE is reported to refuse cloud servers, so it is not part of the scheduled job. Without an update for two days, the page says so and leads with the marginal cost (CMO).
+- **Spot price (PLD):** `npm run fetch:pld`. The start files run it with each update. CCEE is reported to refuse cloud servers, so it is not part of the scheduled job: for a published site, run it by hand and commit `public/data/pld.json`. Without an update for two days, the page says so and leads with the marginal cost (CMO).
 
 ## Publish (GitHub Pages)
 
@@ -54,3 +98,25 @@ After that it runs every 30 minutes, with the daily files at 15:20 UTC. GitHub s
 - **Zoom** is written for this map (about 40 lines) instead of adding `d3-zoom`. At full view one finger scrolls the page; once zoomed in it moves the map.
 - **Usual range**: hourly figures are averages, a live reading is a moment. The range for a live reading is taken between the two nearest hours, so that nothing jumps when the hour turns.
 - **Downloads** are made in the browser, with no library.
+
+### Version 0.1.0
+
+- **The start files** run one Node script, `scripts/start.mjs`, for all systems. It serves the build, not the development server: lighter, and it never holds sample data.
+- **Installable**: the build writes one app manifest per language, named from `src/site.config.ts`.
+- **The version** is in `package.json` only; the About page shows it.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE), by Luiz Junqueira ([LinkedIn](https://www.linkedin.com/in/luizjunqueira/), junqueira.ch@gmail.com).
+
+**The licence does not cover the data**, neither what the jobs download nor what is in this repository (`public/data/pld.json`, `tests/support/`). They belong to their sources:
+
+| Source | Terms |
+|---|---|
+| ONS Dados Abertos | CC BY 4.0 |
+| ONS live balance | no licence stated |
+| CCEE Dados Abertos | CC BY 4.0 |
+| EPE map | for reference, no licence stated |
+| Natural Earth | public domain |
+
+The font, Source Sans 3, is under the SIL Open Font Licence.

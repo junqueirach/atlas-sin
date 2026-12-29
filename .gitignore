@@ -3,7 +3,6 @@ dist/
 .svelte-kit/
 test-results/
 playwright-report/
-support/probe_report.json
 *.log
 .env*
 .cache/

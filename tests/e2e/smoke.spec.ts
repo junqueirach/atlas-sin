@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
-const fixture = (f: string) => JSON.parse(readFileSync(`support/sample/${f}`, 'utf8'));
+const fixture = (f: string) => JSON.parse(readFileSync(`tests/support/sample/${f}`, 'utf8'));
 const iso = (ms: number) => new Date(ms - 3 * 3600e3).toISOString().slice(0, 19) + '-03:00';
 const LIVE = '**/GetBalancoEnergetico/**';
 const serve = (page: Page, file: string, ageMin: number) =>

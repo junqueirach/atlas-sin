@@ -122,16 +122,16 @@ Dataset `pld_horario` at `https://dadosabertos.ccee.org.br`, a CKAN portal: `/ap
 - Timing, checked: `pld_horario` for 2026 held every hour up to 28 Dec, the day of the check. `pld_horario_submercado` stopped at 31 Oct. Use `pld_horario`. `DIA` is text without padding, and rows run from newest to oldest.
 - From the owner's computer the portal answered a Node script that names itself, and refused plain `curl` with a block page. The page comes as HTML: treat any answer that is not JSON as a refusal, and report it.
 - Submarket names vary (`SUDESTE`, `SUDESTE/CENTRO-OESTE`). Normalise.
-- `support/sample/pld_hourly_2026-07.csv` has July 2026 (`hora,N,NE,S,SE`) for building the chart. It does not match the December sample week: never plot them together.
+- `tests/support/sample/pld_hourly_2026-07.csv` has July 2026 (`hora,N,NE,S,SE`) for building the chart. It does not match the December sample week: never plot them together.
 
 ## 4. Maps
 
-- `support/geo/` — ready to use, from Natural Earth (public domain), simplified. `states.geojson` (`uf`, `name`, `subsystem`), `subsystems.geojson` (`id`, `label_lon_lat`), `neighbours.geojson` (names in three languages, clipped at 40° S: keep the frame north of that). The original lacked French Guiana, which showed as sea: added in `src/geo/neighbours.json` from Natural Earth 1:50m map units. Regions are drawn by state. The electrical boundary does not follow state borders everywhere, which belongs in the About text.
+- `tests/support/geo/` — ready to use, from Natural Earth (public domain), simplified. `states.geojson` (`uf`, `name`, `subsystem`), `subsystems.geojson` (`id`, `label_lon_lat`), `neighbours.geojson` (names in three languages, clipped at 40° S: keep the frame north of that). The original lacked French Guiana, which showed as sea: added in `src/geo/neighbours.json` from Natural Earth 1:50m map units. Regions are drawn by state. The electrical boundary does not follow state borders everywhere, which belongs in the About text.
 - Transmission lines and plants, for later: EPE WebMap (`https://gisepeprd2.epe.gov.br/WebMapEPE/`) and ANEEL SIGA (resource `2f65a1b0-19b8-4360-8238-b34ab4693d55` on `dadosabertos.aneel.gov.br`). Reported: check republication terms and geometry first.
 
 ## 5. Sample data
 
-`support/sample/week_2026-12-20_26.json`: 330 real readings, about every 30 minutes, with 6 slots missing and the glitch left in. In MW, already reduced to our region ids; here `hydro` includes Itaipu and `dg` is distributed generation. In `flow`, `Nfic` is the fictitious node. `live_*_raw.json` are untouched originals.
+`tests/support/sample/week_2026-12-20_26.json`: 330 real readings, about every 30 minutes, with 6 slots missing and the glitch left in. In MW, already reduced to our region ids; here `hydro` includes Itaipu and `dg` is distributed generation. In `flow`, `Nfic` is the fictitious node. `live_*_raw.json` are untouched originals.
 
 ## Where the facts came from
 

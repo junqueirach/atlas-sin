@@ -139,7 +139,7 @@ class AppState {
     // Inside the condition, so that the build leaves the sample out.
     if (import.meta.env.DEV) {
       const [{ default: file }, { parseSampleWeek }] = await Promise.all([
-        import('../../support/sample/week_2026-12-20_26.json'), import('../data/sample.ts'),
+        import('../../tests/support/sample/week_2026-12-20_26.json'), import('../data/sample.ts'),
       ]);
       const { readings, drops } = cleanAll(parseSampleWeek(file));
       for (const d of drops) console.warn(`${d.what} discarded at ${d.t}: ${d.why}`);

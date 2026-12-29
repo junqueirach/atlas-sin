@@ -7,6 +7,7 @@ import { site } from './src/site.config.ts';
 const LANGS = ['pt', 'en', 'es'] as const;
 const LOCALE = { pt: 'pt-BR', en: 'en', es: 'es' };
 const root = import.meta.dirname;
+const { version } = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as { version: string };
 // "/" for a domain of its own, "/repository/" for GitHub Pages.
 const base = process.env.BASE_PATH ?? '/';
 const url = (process.env.SITE_URL ?? site.url).replace(/\/$/, '');
@@ -40,6 +41,33 @@ function pages(): Plugin[] {
   }];
 }
 
+/** Lets browsers install the site as an app, one per language, named from the site config. */
+function installable(): Plugin {
+  const file = (l: string) => {
+    const text = JSON.parse(readFileSync(resolve(root, `src/i18n/${l}.json`), 'utf8'));
+    return JSON.stringify({
+      name: site.name, short_name: site.name, description: text['site.description'], lang: LOCALE[l as keyof typeof LOCALE],
+      start_url: `${base}${l}/`, scope: base, display: 'standalone', background_color: '#f7f5ee', theme_color: '#f7f5ee',
+      icons: [192, 512].map(n => ({ src: `${base}icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })),
+    });
+  };
+  return {
+    name: 'installable',
+    transformIndexHtml: { order: 'post', handler: (html, ctx) => {
+      const l = LANGS.find(x => ctx.path.startsWith(`/${x}/`));
+      return l ? html.replace('</head>', `  <link rel="manifest" href="${base}${l}.webmanifest">\n    <link rel="apple-touch-icon" href="${base}icon-192.png">\n  </head>`) : html;
+    } },
+    generateBundle() { for (const l of LANGS) this.emitFile({ type: 'asset', fileName: `${l}.webmanifest`, source: file(l) }); },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const l = LANGS.find(x => req.url === `${base}${x}.webmanifest`);
+        if (!l) return next();
+        res.setHeader('content-type', 'application/manifest+json'); res.end(file(l));
+      });
+    },
+  };
+}
+
 /** "/pt" goes to "/pt/", as GitHub Pages does by itself. For the local servers only. */
 function slash(): Plugin {
   const add = (server: { middlewares: { use(fn: (req: { url?: string }, res: import('node:http').ServerResponse, next: () => void) => void): unknown } }) => {
@@ -55,7 +83,8 @@ function slash(): Plugin {
 export default defineConfig({
   base,
   appType: 'mpa',
-  plugins: [slash(), pages(), svelte()],
+  plugins: [slash(), pages(), installable(), svelte()],
+  define: { __VERSION__: JSON.stringify(version) },
   build: {
     target: 'es2022',
     rollupOptions: { input: { root: resolve(root, 'index.html'), ...Object.fromEntries(LANGS.map(l => [l, resolve(root, l, 'index.html')])) } },

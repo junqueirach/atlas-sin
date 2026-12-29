@@ -7,7 +7,7 @@ import { gridOf, slotOf } from '../../src/data/slots.ts';
 import { LEGS, REGIONS } from '../../src/data/types.ts';
 import { corridorFlows, viewOf } from '../../src/data/view.ts';
 
-const json = (f: string) => JSON.parse(readFileSync(new URL(`../../support/sample/${f}`, import.meta.url), 'utf8'));
+const json = (f: string) => JSON.parse(readFileSync(new URL(`../support/sample/${f}`, import.meta.url), 'utf8'));
 const midday = () => parseLive(json('live_midday_raw.json'));
 const glitch = () => parseLive(json('live_glitch_raw.json'));
 const week = () => parseSampleWeek(json('week_2026-12-20_26.json'));

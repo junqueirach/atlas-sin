@@ -74,7 +74,7 @@ Individual plant map, transmission line geometry, forecasts, user accounts, tari
 ## Acceptance list
 
 1. Overview shows a live ONS reading less than 15 minutes old, or clearly says it is delayed.
-2. For the sample reading `support/sample/live_midday_raw.json`: national demand 107.4 GW, generation 109.6 GW, distributed generation 42.2 GW.
+2. For the sample reading `tests/support/sample/live_midday_raw.json`: national demand 107.4 GW, generation 109.6 GW, distributed generation 42.2 GW.
 3. The false 113.9 GW export in `live_glitch_raw.json` is never displayed. Its flows are a gap in the replay, while generation and demand stay.
 4. In that midday reading, arrows run Northeast to Southeast, Northeast to North, North to Southeast, and Southeast to South; and Brazil exports to Argentina.
 5. National storage is the capacity-weighted figure, not the mean of four percentages (27 Dec 2026: 61.4%, against a simple mean of 61.9%).

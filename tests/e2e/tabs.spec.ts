@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { localIso } from '../../src/data/bulk.ts';
 
@@ -97,8 +98,7 @@ test('curtailed share is over the same plants, and filters by source', async ({ 
 test('evening ramp and what changed', async ({ page }) => {
   await serve(page);
   await page.route('**/GetBalancoEnergetico/**', async r => {
-    const { readFileSync } = await import('node:fs');
-    await r.fulfill({ json: { ...JSON.parse(readFileSync('support/sample/live_midday_raw.json', 'utf8')), Data: localIso(Date.now() - 60e3) }, headers: { 'access-control-allow-origin': '*' } });
+    await r.fulfill({ json: { ...JSON.parse(readFileSync('tests/support/sample/live_midday_raw.json', 'utf8')), Data: localIso(Date.now() - 60e3) }, headers: { 'access-control-allow-origin': '*' } });
   });
   const panel = page.locator('#panel');
   await page.goto('/en/');
@@ -164,7 +164,6 @@ test('plants: the map zooms, moves, and does not take a drag for a click', async
 });
 
 test('a chart can be saved as a table and as a picture', async ({ page }) => {
-  const { readFileSync } = await import('node:fs');
   await serve(page);
   await page.goto('/pt/?tab=curtailment');
   const menu = page.locator('details', { hasText: 'Baixar' }).last();
@@ -203,8 +202,9 @@ test('a stale spot price says so and gives way to the marginal cost', async ({ p
 test('about dialog and dark theme', async ({ page }) => {
   await serve(page);
   await page.goto('/en/');
-  await page.getByRole('button', { name: 'About the data' }).click();
+  await page.getByRole('button', { name: 'About', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('not affiliated with ONS, CCEE, ANEEL or EPE');
+  await expect(page.getByRole('dialog').locator('dd').first()).toHaveText(JSON.parse(readFileSync('package.json', 'utf8')).version);
   const d = new Date(midnight - 86400e3 / 2);
   await expect(page.getByRole('row', { name: /^Reservoirs/ })).toContainText(d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'America/Sao_Paulo' }));
   await page.keyboard.press('Escape');
@@ -218,8 +218,7 @@ test('about dialog and dark theme', async ({ page }) => {
 test.describe('offline', () => {
   test.use({ serviceWorkers: 'allow' });
   test('a reload without network shows the page, the last reading and a notice', async ({ page, context }) => {
-    const { readFileSync } = await import('node:fs');
-    const raw = JSON.parse(readFileSync('support/sample/live_midday_raw.json', 'utf8'));
+    const raw = JSON.parse(readFileSync('tests/support/sample/live_midday_raw.json', 'utf8'));
     await context.route('**/GetBalancoEnergetico/**', r => r.fulfill({ json: { ...raw, Data: localIso(Date.now() - 60e3) }, headers: { 'access-control-allow-origin': '*' } }));
     await page.goto('/en/');
     await expect(page.locator('.figures')).toContainText('107.4');

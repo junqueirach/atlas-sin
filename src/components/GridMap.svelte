@@ -73,7 +73,7 @@
     const parts = v ? v.bars.map(b => { const w = span ? (b.mw / span) * barWidth : 0; const p = { source: b.source, x, w }; x += w; return p; }) : [];
     const p = xy(l.at);
     // Phones: the names are wide for the map, so two labels move clear of the flows.
-    return { ...l, x: p.x + (small ? { N: 0, NE: 2, SE: -29, S: 0 }[l.id] : 0), y: p.y, v, parts };
+    return { ...l, x: p.x + (small ? { N: 0, NE: -8, SE: -29, S: 0 }[l.id] : 0), y: p.y, v, parts };
   }) : []);
   const fill = (s: AnySource) => (s === 'dg' ? 'url(#hatch-map)' : `var(--${s})`);
   const balance = (net: number | null) => net === null ? `${t('metric.balance')}: ${t('status.noData').toLowerCase()}`
@@ -84,7 +84,7 @@
     if (app.tab !== 'reservoirs' || !f || !projection) return [];
     // Area follows capacity: the side grows with the square root.
     const unit = (150 * scale) / Math.sqrt(f.regions.SE.max);
-    const where: Record<Region, [number, number]> = { N: [-59, -4.6], NE: small ? [-46, -9.4] : [-41.6, -8.8], SE: small ? [-54.6, -17.6] : [-51.4, -17.4], S: [-52.6, -28] };
+    const where: Record<Region, [number, number]> = { N: [-59, -4.6], NE: small ? [-45, -9.4] : [-41.6, -8.8], SE: small ? [-54.6, -17.6] : [-51.4, -17.4], S: [-52.6, -28] };
     return REGIONS.map(id => ({ id, ...xy(where[id]), side: Math.sqrt(f.regions[id].max) * unit, pct: f.regions[id].pct, inflow: lastOf(f.inflow[id]) }));
   });
   const marketFile = $derived(files.pld.value && !pldStale(files.pld.value, app.now) ? { p: files.pld.value, name: 'PLD' } : files.cmo.value ? { p: files.cmo.value, name: 'CMO' } : null);

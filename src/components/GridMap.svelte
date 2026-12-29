@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { geoAzimuthalEqualArea, geoPath } from 'd3-geo';
   import type { FeatureCollection } from 'geojson';
   import neighbours from '../geo/neighbours.json';
@@ -23,11 +24,69 @@
   const land = subsystems as unknown as FeatureCollection;
 
   let width = $state(0), height = $state(0);
+  // Zoom, on the plants tab only: the other maps have nothing smaller to show.
+  let view = $state.raw({ k: 1, x: 0, y: 0 });
+  const zoomable = $derived(app.tab === 'plants');
+  const lens = $derived(zoomable ? view : { k: 1, x: 0, y: 0 });
+  const MAX = 14;
+  function look(k: number, x: number, y: number) {
+    k = Math.min(MAX, Math.max(1, k));
+    view = { k, x: Math.min(0, Math.max(width * (1 - k), x)), y: Math.min(0, Math.max(height * (1 - k), y)) };
+  }
+  /** The point under (px, py) stays where it is. */
+  function zoomAt(px: number, py: number, by: number) {
+    const k = Math.min(MAX, Math.max(1, view.k * by)), f = k / view.k;
+    look(k, px - (px - view.x) * f, py - (py - view.y) * f);
+  }
+  const step = (by: number) => {
+    const d = zoomable && app.pick ? files.plants.value?.plants.find(p => p.id === app.pick) : null, p = d && lensed(d.at);
+    if (p && p.x > 0 && p.x < width && p.y > 0 && p.y < height) zoomAt(p.x, p.y, by); else zoomAt(width / 2, height / 2, by);
+  };
+  const lensed = (ll: [number, number]) => { const p = xy(ll); return { x: p.x * lens.k + lens.x, y: p.y * lens.k + lens.y }; };
+  const fingers = new Map<number, { x: number; y: number }>();
+  let dragged = false;
+  function down(e: PointerEvent) {
+    if (!zoomable || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const [x, y] = spot(e);
+    if (!fingers.size) dragged = false;
+    fingers.set(e.pointerId, { x, y });
+  }
+  function move(e: PointerEvent) {
+    const [x, y] = spot(e), was = fingers.get(e.pointerId);
+    if (!was) { near = layer?.hover(x, y) ?? false; return; }
+    const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
+    if (!other && !dragged && Math.hypot(x - was.x, y - was.y) < 5) return;
+    if (!other && view.k === 1) return;
+    if (!dragged) { dragged = true; layer?.leave(); }
+    // Only once it is a drag: a captured click would no longer reach the region under it.
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    if (other) {
+      const before = Math.hypot(was.x - other.x, was.y - other.y), after = Math.hypot(x - other.x, y - other.y);
+      if (before > 0) zoomAt((x + other.x) / 2, (y + other.y) / 2, after / before);
+      look(view.k, view.x + (x - was.x) / 2, view.y + (y - was.y) / 2);
+    } else look(view.k, view.x + x - was.x, view.y + y - was.y);
+    fingers.set(e.pointerId, { x, y });
+  }
+  const up = (e: PointerEvent) => { fingers.delete(e.pointerId); };
+  function wheel(e: WheelEvent) {
+    if (!zoomable) return;
+    e.preventDefault();
+    zoomAt(...spot(e), Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0018)));
+  }
+  // A plant chosen in the list comes into sight.
+  $effect(() => {
+    const p = files.plants.value?.plants.find(d => d.id === app.pick);
+    if (p && projection) untrack(() => {
+      const at = lensed(p.at);
+      if (view.k > 1 && (at.x < 20 || at.x > width - 20 || at.y < 20 || at.y > height - 20)) { const q = xy(p.at); look(view.k, width / 2 - q.x * view.k, height / 2 - q.y * view.k); }
+    });
+  });
+  $effect(() => { void width; void height; untrack(() => look(view.k, view.x, view.y)); });
   let layer = $state<PlantLayer>();
   let near = $state(false);
   const spot = (e: MouseEvent): [number, number] => { const b = (e.currentTarget as Element).getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   /** A click on a plant is not a click on the region behind it. */
-  function choose(e: MouseEvent) { const id = layer?.find(...spot(e)); if (id && e.detail) { e.stopPropagation(); app.choose(id); } }
+  function choose(e: MouseEvent) { if (dragged) { dragged = false; e.stopPropagation(); return; } const id = layer?.find(...spot(e)); if (id && e.detail) { e.stopPropagation(); app.choose(id); } }
   let canvas = $state<HTMLCanvasElement>();
   const small = $derived(width < 560);
 
@@ -183,7 +242,9 @@
 
 <div class="map" bind:clientWidth={width} bind:clientHeight={height}>
   {#if projection && path}
-    <svg {width} {height} role="group" aria-label={t('a11y.map')} style:cursor={near ? 'pointer' : undefined} onclickcapture={choose} onpointermove={e => { near = layer?.hover(...spot(e)) ?? false; }} onpointerleave={() => { near = false; layer?.leave(); }}>
+    <svg {width} {height} role="group" aria-label={t('a11y.map')} style:cursor={near ? 'pointer' : undefined} onclickcapture={choose} style:touch-action={!zoomable ? undefined : lens.k > 1 ? 'none' : 'pan-x pan-y'}
+      onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onwheel={wheel} onpointerleave={() => { near = false; layer?.leave(); }}>
+      <g class={['ground', zoomable && 'lens']} transform={`matrix(${lens.k} 0 0 ${lens.k} ${lens.x} ${lens.y})`}>
       <defs><Hatch id="hatch-map" /></defs>
       <g class="neighbours" aria-hidden="true">
         {#each neighbours.features as f (f.properties.iso3)}<path d={path(f as never)} />{/each}
@@ -196,15 +257,16 @@
       {/each}
       <g class="states" aria-hidden="true">{#each states.features as f (f.properties.uf)}<path d={path(f as never)} />{/each}</g>
       <g class="borders" aria-hidden="true">{#each subsystems.features as f (f.properties.id)}<path class={app.area === f.properties.id ? 'on' : ''} d={path(f as never)} />{/each}</g>
+      </g>
       <g class="abroad" aria-hidden="true">
         {#each neighbours.features as f (f.properties.iso3)}
           {const p = $derived(COUNTRY_AT[f.properties.iso3])}
           {#if p && !(small && ['GUY', 'SUR', 'GUF', 'BOL'].includes(f.properties.iso3))}
-            {const q = $derived({ x: xy(p).x, y: xy(p).y - (small && f.properties.iso3 in TRADE ? 8 : 0) })}{const deal = $derived(trade(f.properties.iso3))}{#if q.y > 18 && q.x > 34}<text x={q.x} y={q.y}>{f.properties[`name_${lang}`]}</text>{#if deal}<text class="deal" x={q.x} y={q.y + 15} data-country={f.properties.iso3}>{deal}</text>{/if}{/if}
+            {const q = $derived({ x: lensed(p).x, y: lensed(p).y - (small && f.properties.iso3 in TRADE ? 8 : 0) })}{const deal = $derived(trade(f.properties.iso3))}{#if q.y > 18 && q.x > 34}<text x={q.x} y={q.y}>{f.properties[`name_${lang}`]}</text>{#if deal}<text class="deal" x={q.x} y={q.y + 15} data-country={f.properties.iso3}>{deal}</text>{/if}{/if}
           {/if}
         {/each}
       </g>
-      {#if app.tab === 'plants'}<PlantLayer bind:this={layer} {xy} {scale} {small} {width} />{/if}
+      {#if app.tab === 'plants'}<PlantLayer bind:this={layer} xy={lensed} {scale} {small} {width} {height} zoom={lens.k} />{/if}
       {#if reading}
         <g class="guides" aria-hidden="true">
           {#each routes as { r, c } (r.id)}<path d={pathOf(c)} />{/each}
@@ -264,6 +326,13 @@
       </g>
     </svg>
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
+    {#if zoomable}
+      <div class="zoom" role="group" aria-label={t('zoom.label')}>
+        <button aria-label={t('zoom.in')} disabled={lens.k >= MAX} onclick={() => step(1.8)}>+</button>
+        <button aria-label={t('zoom.out')} disabled={lens.k <= 1} onclick={() => step(1 / 1.8)}>−</button>
+        {#if lens.k > 1}<button class="all" onclick={() => look(1, 0, 0)}>{t('zoom.all')}</button>{/if}
+      </div>
+    {/if}
   {/if}
 </div>
 
@@ -271,6 +340,11 @@
   .map { position: relative; width: 100%; height: 100%; background: var(--sea); overflow: hidden; }
   svg, canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   canvas { pointer-events: none; }
+  .lens path { vector-effect: non-scaling-stroke; }
+  .zoom { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .zoom button { min-width: 40px; min-height: 40px; border: 1px solid var(--ink-3); border-radius: 6px; background: var(--paper); font-size: 20px; line-height: 1; }
+  .zoom button:disabled { opacity: 0.45; }
+  .zoom .all { font-size: 14px; padding: 0 10px; }
   .neighbours path { fill: var(--abroad); stroke: var(--sea); stroke-width: 1; }
   .abroad text { paint-order: stroke; stroke: var(--abroad); stroke-width: 2.5px; fill: var(--ink-3); font-size: 12px; text-anchor: middle; letter-spacing: 0.04em; }
   .region { fill: var(--land); cursor: pointer; outline: none; transition: fill 0.15s; }

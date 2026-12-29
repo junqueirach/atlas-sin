@@ -146,3 +146,12 @@ ONS files and feed read directly. Public projects read for context: `intermitten
 - **Plant map, as checked**: all wind and solar groups in the curtailment files have coordinates (5 of 239 only for the grid connection, not the collector), and their capacity agrees with `capacidade-geracao` (solar 22.55 GW in both; wind 34.93 against 34.72). Dams join to capacity by the six-digit number inside the CEG code: 107.9 of 109.7 GW. `RESERVATORIOS` repeats Itaipu and Paulo Afonso, one row for each code: take each name once. "P. AFONSO 1,2,3" carries the code of the first plant alone.
 - **Turbinable spill** is the smaller of the water spilled and the spare turbine capacity, in average MW for the hour. At Itaipu it equalled the spare capacity in 99% of hours with spill in November 2026. Itaipu is the whole plant, both halves.
 - **Lines**: of 1,878 circuits in service, 31 are not drawn: an end without a place (Paraguayan side of Itaipu, among others), or ends far further apart than the line is long (one of 90 m would run 2,435 km).
+
+## EPE Webmap: location of thermal and nuclear plants (checked 29 Dec 2026)
+
+- ONS files give no location for these plants. ANEEL's register would, but `dadosabertos.aneel.gov.br` and `sigel.aneel.gov.br` did not answer from this computer (connection timed out). Worth another try from elsewhere.
+- Source used: `https://gisepeprd2.epe.gov.br/arcgis/rest/services/SMA/Webmap_EPE_Sistema_Eletrico_Existente/MapServer`, layers 5 (biomass), 6 (fossil) and 7 (nuclear), the ones EPE's public map draws. No key needed. The sister service `WFS_Webmap_EPE` returns no geometry.
+- Join by the six-digit number inside the CEG code: 143 of 167 plants, 29.0 of 35.2 GW. Largest missing: GNA II, GNA I, Porto do Pecém I, Novo Tempo Barcarena. Capacity always comes from ONS, never from EPE, which differs for eight plants.
+- Eight plants fall just outside their state's simplified outline: all on the coast or afloat.
+- **Terms**: EPE says the data are for reference only and that accuracy should be confirmed with the operators; it invites sharing. **No licence is stated.** The page credits EPE and repeats the caveat.
+- When EPE does not answer, the job keeps the locations it already has.

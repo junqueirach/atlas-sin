@@ -57,7 +57,7 @@ The question: *how much wind and solar was available but not used, where and why
 
 ## Plants and grid
 
-Draft, to be agreed. Dams, wind and solar groups and lines of 230 kV and above. Circles show installed capacity, or the energy lost in the last closed month: turbinable spill for hydro, curtailment for wind and solar. The two are never added: ONS estimates them by different methods. Lines are straight between substations and say so. Thermal and nuclear plants have no location in the ONS files, and the page says so.
+A tab of its own, with zoom (wheel, pinch, buttons). Dams, wind and solar groups, thermal and nuclear plants, and lines of 230 kV and above. Circles show installed capacity, or the energy lost in the last closed month: turbinable spill for hydro, curtailment for wind and solar. The two are never added: ONS estimates them by different methods. Lines are straight between substations and say so. Lines of 230 to 440 kV appear on phones only when zoomed in. Thermal plants without a known location are counted on the page.
 
 ## Downloads
 

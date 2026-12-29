@@ -13,6 +13,7 @@
     { name: 'ONS', href: 'https://www.ons.org.br/', text: 'about.src.live', licence: null },
     { name: 'ONS Dados Abertos', href: 'https://dados.ons.org.br/', text: 'about.src.bulk', licence: 'CC BY 4.0' },
     { name: 'CCEE Dados Abertos', href: 'https://dadosabertos.ccee.org.br/dataset/pld_horario', text: 'about.src.ccee', licence: 'CC BY 4.0' },
+    { name: 'EPE', href: 'https://gisepeprd2.epe.gov.br/WebMapEPE/', text: 'about.src.epe', licence: null },
     { name: 'Natural Earth', href: 'https://www.naturalearthdata.com/', text: 'about.src.geo', licence: null },
   ];
   const TERMS: [Key, Key][] = [['res.stored', 'res.storedHelp'], ['res.inflow', 'res.inflowHelp'], ['market.pld', 'market.pldHelp'], ['market.cmo', 'market.cmoHelp'], ['source.dg', 'source.dgNote'], ['curt.share', 'curt.shareHelp']];

@@ -10,7 +10,7 @@
   const f = $derived(files.plants.value);
   const own = $derived(f?.plants.filter(p => app.area === 'BR' || p.region === app.area) ?? []);
   const month = $derived(f ? fmtMonthYear(dateMs(f.month)) : '');
-  const KINDS = ['hydro', 'wind', 'solar'] as const;
+  const KINDS = ['hydro', 'wind', 'solar', 'thermal', 'nuclear'] as const;
   const kinds = $derived(KINDS.map(k => { const x = own.filter(p => p.kind === k); return { k, n: x.length, mw: x.reduce((s, p) => s + p.mw, 0) }; }).filter(x => x.n));
   const biggest = $derived([...own].sort((a, b) => b.mw - a.mw).slice(0, 12));
   const wasted = (hydro: boolean) => own.filter(p => (p.kind === 'hydro') === hydro && p.lost).sort((a, b) => b.lost! - a.lost!);
@@ -37,7 +37,7 @@
         <strong>{picked.name}</strong>
         <span>{t(`source.${picked.kind}`)}, {t(`region.${picked.region}`)}</span>
         <span>{t('plants.capacity')}: <b>{powerText(picked.mw)}</b></span>
-        <span>{t(picked.kind === 'hydro' ? 'plants.spill' : 'curt.notGenerated')}, {month}: <b>{picked.lost === null ? t('status.noData') : energyText(picked.lost)}</b></span>
+        {#if picked.kind !== 'thermal' && picked.kind !== 'nuclear'}<span>{t(picked.kind === 'hydro' ? 'plants.spill' : 'curt.notGenerated')}, {month}: <b>{picked.lost === null ? t('status.noData') : energyText(picked.lost)}</b></span>{/if}
         {#if picked.hours !== undefined && picked.hours < monthHours}<span>{t('plants.short', { value: whole(picked.hours), total: whole(monthHours) })}</span>{/if}
         {#if picked.link}<span>{t('plants.link')}</span>{/if}
       </div>
@@ -47,7 +47,7 @@
   {#if app.plants === 'size'}
     <h2>{t('plants.onMap')}</h2>
     <ul class="rows">{#each kinds as x (x.k)}<li><span><i style:background={`var(--${x.k})`}></i>{t(`source.${x.k}`)} <em>{whole(x.n)}</em></span><span class="mw">{powerText(x.mw)}</span></li>{/each}</ul>
-    <p class="under">{t('plants.absent', { thermal: powerText(f.inService.thermal), nuclear: powerText(f.inService.nuclear) })}</p>
+    <p class="under">{t('plants.absent', { value: whole(f.unplaced.n), mw: powerText(f.unplaced.mw) })}</p>
     <h2>{t('plants.biggest')}</h2>
     {@render list(biggest, false)}
     {#if biggest[0]?.name === 'Itaipu'}<p class="under">{t('plants.whole')}</p>{/if}
@@ -68,7 +68,8 @@
     <p>{t('plants.straight')}</p>
     <p>{t('plants.leftOut', { value: whole(f.linesLeftOut), total: whole(f.linesTotal) })}</p>
     <p>{t('plants.groups')}</p>
-    <p>{t('status.dataTo', { date: fmtDay(dateMs(f.dataTo)) })}. {t('about.attribution', { source: 'ONS (CC BY 4.0)' })}</p>
+    <p>{t('plants.epe')}</p>
+    <p>{t('status.dataTo', { date: fmtDay(dateMs(f.dataTo)) })}. {t('about.attribution', { source: 'ONS (CC BY 4.0), EPE' })}</p>
   </div>
 {:else}<NoFile file={files.plants} />{/if}
 

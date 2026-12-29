@@ -48,7 +48,8 @@ After that it runs every 30 minutes, with the daily files at 15:20 UTC. GitHub s
 
 ### Second version
 
-- **Plants tab**: a sixth tab with its own file (22 KB compressed), fetched only when opened. Lines fall in three classes told apart by width and dash, not colour: 230 to 440 kV, 500 to 765 kV, direct current. The first class is hidden on phones.
+- **Plants tab**: a sixth tab with its own file (22 KB compressed), fetched only when opened. Lines fall in three classes told apart by width and dash, not colour: 230 to 440 kV, 500 to 765 kV, direct current. The first class is hidden on phones until the map is zoomed in.
 - **Lines left out**: a line is not drawn when its ends are further apart than 1.5 times its length plus 25 km (150 km when the length is missing). The page shows the count.
+- **Zoom** is written for this map (about 40 lines) instead of adding `d3-zoom`. At full view one finger scrolls the page; once zoomed in it moves the map.
 - **Usual range**: hourly figures are averages, a live reading is a moment. The range for a live reading is taken between the two nearest hours, so that nothing jumps when the hour turns.
 - **Downloads** are made in the browser, with no library.

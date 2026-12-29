@@ -5,22 +5,22 @@
   import { files } from '../lib/remote.svelte.ts';
   import { app } from '../lib/state.svelte.ts';
 
-  let { xy, scale, small, width }: { width: number; xy: (ll: [number, number]) => { x: number; y: number }; scale: number; small: boolean } = $props();
+  let { xy, scale, small, width, height, zoom }: { width: number; height: number; zoom: number; xy: (ll: [number, number]) => { x: number; y: number }; scale: number; small: boolean } = $props();
   const f = $derived(files.plants.value);
   const CLASSES: LineClass[] = ['ac', 'ehv', 'dc'];
-  const wires = $derived(CLASSES.filter(c => f && !(small && c === 'ac')).map(c => ({ c, d: f!.lines.filter(l => l.c === c).map(l => { const a = xy(l.a), b = xy(l.b); return `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`; }).join('') })));
+  const wires = $derived(CLASSES.filter(c => f && !(small && zoom < 2 && c === 'ac')).map(c => ({ c, d: f!.lines.filter(l => l.c === c).map(l => { const a = xy(l.a), b = xy(l.b); return `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`; }).join('') })));
   const lost = $derived(app.plants === 'lost');
   const value = (p: Plant) => (lost ? (p.lost ?? 0) : p.mw);
   const text = (p: Plant) => (lost ? energyText(p.lost ?? 0) : powerText(p.mw));
   // Area follows the value. One scale for the whole country, so that a region looks the same when chosen.
   const top = $derived(Math.max(1, ...(f?.plants ?? []).map(value)));
-  const dots = $derived((f?.plants ?? []).filter(p => value(p) > 0).map(p => ({ p, ...xy(p.at), r: Math.max(small ? 1.2 : 1.6, Math.sqrt(value(p) / top) * (lost ? 40 : 30) * scale), dim: app.area !== 'BR' && p.region !== app.area })).sort((a, b) => b.r - a.r));
+  const dots = $derived((f?.plants ?? []).filter(p => value(p) > 0).map(p => ({ p, ...xy(p.at), r: Math.max((small ? 1.2 : 1.6) * Math.sqrt(zoom), Math.sqrt(value(p) / top) * (lost ? 40 : 30) * scale * Math.sqrt(zoom)), dim: app.area !== 'BR' && p.region !== app.area })).filter(d => zoom === 1 || (d.x > -60 && d.x < width + 60 && d.y > -60 && d.y < height + 60)).sort((a, b) => b.r - a.r));
   /** Names for the largest, where they fit. */
   const names = $derived.by(() => {
     const out: { p: Plant; x: number; y: number; w: number }[] = [];
     const top3 = dots.filter(d => !d.dim)[2]?.r ?? 0;
     for (const d of dots) {
-      if (d.dim || out.length >= (small ? 3 : 6)) continue;
+      if (d.dim || out.length >= (small ? 3 : 6) * Math.min(3, zoom)) continue;
       const w = d.p.name.length * 7 + 10, x = d.x, y = d.y - d.r - 20;
       if (x - w / 2 < 4 || x + w / 2 > width - 4 || y < 14 || out.some(o => Math.abs(o.x - x) < (o.w + w) / 2 && Math.abs(o.y - y) < 36)) continue;
       // Not across another large circle, unless this is one of the very largest.

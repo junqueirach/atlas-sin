@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { believable, damsOf, groupsOf, inService, linesOf, named } from '../../src/data/plants.ts';
+import { believable, damsOf, groupsOf, heatOf, inService, placesOf, linesOf, named } from '../../src/data/plants.ts';
 
 const TODAY = '2026-12-29';
 const sub = (name: string, lon: number, lat: number) => ({ id_estado: 'MG ', nom_subestacao: `${name}  `, val_longitude: lon, val_latitude: lat });
@@ -46,4 +46,11 @@ it('groups stand at their collector, or say that they do not; an unknown loss st
 
 it('writes names in ordinary case', () => {
   expect(['I. SOLTEIRA', 'NILO PEÇANHA', 'SANTA CLARA-PR', '14 DE JULHO', 'ITIQUIRA II'].map(named)).toEqual(['I. Solteira', 'Nilo Peçanha', 'Santa Clara-PR', '14 de Julho', 'Itiquira II']);
+});
+
+it('thermal plants take their place from the EPE map by plant code; the rest are counted', () => {
+  const unit = (nom_tipousina: string, nom_usina: string, ceg: string, mw: string) => ({ id_subsistema: 'SE', nom_tipousina, nom_usina, ceg, val_potenciaefetiva: mw, dat_entradaoperacao: '2000-01-01', dat_desativacao: null });
+  const places = placesOf([{ attributes: { ceg: ' UTN.UR.RJ.000100-7.01' }, geometry: { x: -44.457, y: -23.009 } }, { attributes: { ceg: 'UTE.GN.RJ.000200-1.01' } }]);
+  const r = heatOf([unit('NUCLEAR', 'ANGRA I', 'UTN.UR.RJ.000100-7', '640'), unit('TÉRMICA', 'GNA I', 'UTE.GN.RJ.000200-1', '700'), unit('TÉRMICA', 'GNA I', 'UTE.GN.RJ.000200-1', '638')], places, TODAY);
+  expect(r).toEqual({ plants: [{ id: 't000100', name: 'Angra I', kind: 'nuclear', region: 'SE', mw: 640, at: [-44.457, -23.009], lost: null }], unplaced: { n: 1, mw: 1338 } });
 });

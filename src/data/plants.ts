@@ -4,8 +4,8 @@ import type { Region } from './types.ts';
 import { REGIONS } from './types.ts';
 
 export type LineClass = 'ac' | 'ehv' | 'dc';
-/** lost: MWh in the month. Hydro: spilled water that could have gone through the turbines. Wind and solar: curtailment. */
-export interface Plant { id: string; name: string; kind: 'hydro' | 'wind' | 'solar'; region: Region; mw: number; at: [number, number]; lost: number | null; hours?: number; link?: true }
+/** lost: MWh in the month. Hydro: spilled water that could have gone through the turbines. Wind and solar: curtailment. Thermal and nuclear: does not apply. */
+export interface Plant { id: string; name: string; kind: 'hydro' | 'wind' | 'solar' | 'thermal' | 'nuclear'; region: Region; mw: number; at: [number, number]; lost: number | null; hours?: number; link?: true }
 export interface PlantsFile {
   /** Month of the energy lost. */
   month: string; dataTo: string; plants: Plant[];
@@ -16,6 +16,8 @@ export interface PlantsFile {
   /** MW in service by type, whether on the map or not. */
   inService: Record<'hydro' | 'wind' | 'solar' | 'thermal' | 'nuclear', number>;
   itaipuPinned: number | null;
+  /** Thermal and nuclear plants in service without a place in the EPE map. */
+  unplaced: { n: number; mw: number };
 }
 
 const day = (v: unknown): string => (v == null || v === '' ? '' : dayOf(local(v)));
@@ -102,6 +104,25 @@ export function groupsOf(rows: Row[], cut: Groups): Plant[] {
     if (!at || !reg || !mw) return [];
     return [{ id, name: text(r.nom_usina_conjunto).replace(/^Conj\. /, ''), kind: /^E/.test(text(r.nom_tipousina)) ? 'wind' : 'solar', region: reg, mw: Math.round(mw), at, lost: g ? Math.round(g.lost) : null, ...(own ? {} : { link: true as const }) }];
   });
+}
+
+/** Thermal and nuclear plants in the ONS list, placed by the EPE map. Both use the same plant codes. */
+export function heatOf(units: Row[], places: Map<string, [number, number]>, today: string): { plants: Plant[]; unplaced: PlantsFile['unplaced'] } {
+  const all = new Map<string, Plant>();
+  for (const u of units) {
+    const type = text(u.nom_tipousina), k = core(u.ceg), r = region(u.id_subsistema);
+    if (!/^(T[EÉ]RM|NUC)/.test(type) || !k || !r || !running(u.dat_entradaoperacao, u.dat_desativacao, today)) continue;
+    const p = all.get(k) ?? { id: `t${k}`, name: named(text(u.nom_usina)), kind: /^NUC/.test(type) ? 'nuclear' as const : 'thermal' as const, region: r, mw: 0, at: places.get(k) ?? [0, 0], lost: null };
+    p.mw += number(u.val_potenciaefetiva) ?? 0;
+    all.set(k, p);
+  }
+  const rows = [...all].map(([k, p]) => ({ k, p: { ...p, mw: Math.round(p.mw) } })).filter(x => x.p.mw > 0), out = rows.filter(x => !places.has(x.k));
+  return { plants: rows.filter(x => places.has(x.k)).map(x => x.p), unplaced: { n: out.length, mw: out.reduce((s, x) => s + x.p.mw, 0) } };
+}
+
+/** Answer of the EPE map service (ArcGIS JSON, WGS 84). */
+export function placesOf(features: { attributes: Row; geometry?: { x?: number; y?: number } }[]): Map<string, [number, number]> {
+  return new Map(features.flatMap(f => { const at = point(f.geometry?.x, f.geometry?.y), k = core(f.attributes.ceg); return at && k ? [[k, at] as [string, [number, number]]] : []; }));
 }
 
 export function inService(units: Row[], today: string): PlantsFile['inService'] {

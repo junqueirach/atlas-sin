@@ -4,7 +4,7 @@ import { cleanAll, type Drop } from '../src/data/clean.ts';
 import { cmoRows, curtailment, dayOf, demandFile, hoursFile, planDay, rangeFile, solarHours, daysWithoutDistributed, exchangesFile, hourlyReadings, localIso, mergeArchive, priceFile, reservoirsFile, type Groups, type Row } from '../src/data/bulk.ts';
 import type { ArchiveFile, CurtailmentFile, CurtailmentHoursFile, CutRow, PlanFile } from '../src/data/files.ts';
 import { monthly } from '../src/data/summary.ts';
-import { damsOf, groupsOf, inService, linesOf, type PlantsFile } from '../src/data/plants.ts';
+import { damsOf, groupsOf, heatOf, placesOf, inService, linesOf, type PlantsFile } from '../src/data/plants.ts';
 import { LIVE_URL, parseLive } from '../src/data/live.ts';
 import type { Reading } from '../src/data/types.ts';
 import { AGENT, read, readYear } from './lib/ons.ts';
@@ -165,7 +165,7 @@ if (wants('daily')) {
     const today = now.toISOString().slice(0, 10), stem = (k: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k, 1)).toISOString().slice(0, 7).replace('-', '_');
     const wanted = async (path: string, columns: string[]) => { const r = await read(path, columns); if (!r?.length) throw new Error(`${path}: not published`); return r; };
     const FC = ['id_ons', 'id_subsistema', 'nom_usina_conjunto', 'nom_tipousina', 'val_latitudesecoletora', 'val_longitudesecoletora', 'val_latitudepontoconexao', 'val_longitudepontoconexao', 'val_capacidadeinstalada'];
-    const units = await wanted('capacidade-geracao/CAPACIDADE_GERACAO', ['nom_tipousina', 'nom_usina', 'ceg', 'dat_entradaoperacao', 'dat_desativacao', 'val_potenciaefetiva']);
+    const units = await wanted('capacidade-geracao/CAPACIDADE_GERACAO', ['id_subsistema', 'nom_tipousina', 'nom_usina', 'ceg', 'dat_entradaoperacao', 'dat_desativacao', 'val_potenciaefetiva']);
     const dams = damsOf(await wanted('reservatorio/RESERVATORIOS', ['nom_reservatorio', 'ceg', 'id_subsistema', 'val_latitude', 'val_longitude']), units,
       await wanted(`energia_vertida_turbinavel_ho/ENERGIA_VERTIDA_TURBINAVEL_${c.month.replace('-', '_')}`, ['nom_reservatorio', 'val_folgadegeracao', 'val_energiavertidaturbinavel']), today);
     const factor = (k: number) => read(`fator_capacidade_2_di/FATOR_CAPACIDADE-2_${stem(k)}`, FC);
@@ -176,7 +176,20 @@ if (wants('daily')) {
     if (!groups.length || !dams.plants.length) throw new Error('plants without a place');
     const lines = linesOf(await wanted('subestacao/SUBESTACAO', ['nom_subestacao', 'id_estado', 'val_latitude', 'val_longitude']),
       await wanted('linha_transmissao/LINHA_TRANSMISSAO', ['id_estado_terminalde', 'id_estado_terminalpara', 'nom_subestacao_de', 'nom_subestacao_para', 'val_niveltensao_kv', 'dat_desativacao', 'dat_entradaoperacao', 'val_comprimento']), today);
-    await save('plants', { month: c.month, dataTo: today, plants: [...dams.plants, ...groups], ...lines, inService: inService(units, today), itaipuPinned: dams.itaipuPinned } satisfies PlantsFile);
+    // ONS gives no place for thermal and nuclear plants; the public EPE map does. If it does not answer, the places already known stay.
+    let places = new Map((await load<PlantsFile>('plants'))?.plants.filter(p => p.id.startsWith('t')).map(p => [p.id.slice(1), p.at]) ?? []);
+    try {
+      const EPE = 'https://gisepeprd2.epe.gov.br/arcgis/rest/services/SMA/Webmap_EPE_Sistema_Eletrico_Existente/MapServer';
+      const layers = await Promise.all([5, 6, 7].map(async id => {
+        const res = await fetch(`${EPE}/${id}/query?where=1%3D1&outFields=ceg&outSR=4326&returnGeometry=true&f=json`, { headers: AGENT, signal: AbortSignal.timeout(30_000) });
+        const body = res.ok ? await res.json() : null;
+        if (!body?.features?.length) throw new Error(`HTTP ${res.status}, layer ${id}`);
+        return body.features;
+      }));
+      places = placesOf(layers.flat());
+    } catch (e) { console.warn(`  EPE map: ${(e as Error).message}, keeping ${places.size} known places`); }
+    const heat = heatOf(units, places, today);
+    await save('plants', { month: c.month, dataTo: today, plants: [...dams.plants, ...groups, ...heat.plants], unplaced: heat.unplaced, ...lines, inService: inService(units, today), itaipuPinned: dams.itaipuPinned } satisfies PlantsFile);
     return { dataTo: today };
   });
 }

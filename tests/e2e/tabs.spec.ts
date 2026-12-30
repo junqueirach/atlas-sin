@@ -42,7 +42,12 @@ const DATA: Record<string, unknown> = {
   plan: { days: { [day(0)]: every(() => ({ load: Array.from({ length: 48 }, (_, i) => (i === 38 ? 110200 : 95000)), hydro: Array(48).fill(50000), renewable: Array(48).fill(40000), thermal: Array(48).fill(8000) })) } },
   plants: { month: day(31).slice(0, 7), dataTo: day(0), linesLeftOut: 3, linesTotal: 90, itaipuPinned: 0.99, unplaced: { n: 24, mw: 6206 }, inService: { hydro: 109678, wind: 34717, solar: 22552, thermal: 33189, nuclear: 1990 },
     lines: [{ c: '500', a: [-54.6, -25.4], b: [-46, -23], n: 2 }, { c: 'dc', a: [-51.8, -3.1], b: [-46, -22], n: 1 }],
-    plants: [{ id: 'h1', name: 'Itaipu', kind: 'hydro', region: 'SE', mw: 14000, at: [-54.6, -25.4], lost: 2044000, hours: 72 }, { id: 'w1', name: 'Araçás', kind: 'wind', region: 'NE', mw: 168, at: [-42.6, -14.1], lost: 9000 }, { id: 's1', name: 'Janaúba', kind: 'solar', region: 'SE', mw: 1000, at: [-43.3, -15.8], lost: null }] },
+    plants: [{ id: 'h1', name: 'Itaipu', kind: 'hydro', region: 'SE', mw: 14000, at: [-54.6, -25.4], lost: 2044000, hours: 72 }, { id: 'w1', name: 'Araçás', kind: 'wind', region: 'NE', mw: 168, at: [-42.6, -14.1], lost: 9000 }, { id: 's1', name: 'Janaúba', kind: 'solar', region: 'SE', mw: 1000, at: [-43.3, -15.8], lost: null }, { id: 't1', name: 'Porto de Sergipe', kind: 'thermal', fuel: 'gas', region: 'NE', mw: 1593, at: [-37, -10.9], lost: null }] },
+  stations: { dataTo: day(0), left: { transformers: 0, reactive: 0, lineEnds: 0 }, stations: [
+    { id: 'PRIT', name: 'Foz do Iguacu', uf: 'PR', region: 'S', owner: 'DONA', at: [-54.6, -25.4], kv: [765, 500], tr: [[765, 500, 4, 6600]], rc: [['static', 1, 250, -250]], li: [['Ivaipora', 765, 330, 2500], [null, 500, 10, null]] },
+    { id: 'BASO', name: 'Só 230', uf: 'BA', region: 'NE', owner: 'DONA', at: [-42, -10], kv: [230], li: [] }] },
+  outages: { dataTo: localIso(midnight - 26 * 3600e3), from: '2007-01-01T13:25:00-02:00', least: 100, left: 0, years: [2009, 2023].map(y => ({ y, n: { BR: 400, N: 1, NE: 1, SE: 1, S: 1 }, mwh: { BR: 60000, N: 1, NE: 2000, SE: 1, S: 1 } })),
+    events: [{ id: '5/2023', t: '2023-08-15T08:30:00-03:00', net: 'main', rows: [['BA', 'NE', 'COELBA', 2356, 197, 7725], ['MA', 'N', 'EQUATORIAL', 900, null, null]] }, { id: '9/2009', t: '2009-11-10T22:13:00-02:00', net: 'main', rows: [['SP', 'SE', 'ENEL', 14500, 220, 60000]] }] },
   status: { reservoirs: { dataTo: day(1), tried: new Date().toISOString(), ok: true } },
 };
 
@@ -73,7 +78,7 @@ for (const lang of ['pt', 'en', 'es'] as const) {
       else await expect(page.locator('#panel')).toContainText(EXPECT[lang][tab]);
       expect(text).not.toMatch(/undefined|NaN|\{\w+\}/);
       await page.setViewportSize({ width: 390, height: 844 });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), tab).toBe(390);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: tab }).toBe(390);
     }
     // Opened at phone width, the tab in use is in full view.
     for (const tab of ['curtailment', 'market']) {
@@ -146,16 +151,60 @@ test('plants: a circle or a name opens the plant', async ({ page }) => {
 test('plants: lines are switched by voltage, and the address keeps the choice', async ({ page }) => {
   await serve(page);
   await page.goto('/en/?tab=plants');
-  const wires = page.locator('.layer .wire:not(.gap)'), box = (name: string) => page.getByRole('checkbox', { name });
+  const wires = page.locator('.layer .wire:not(.gap)'), box = (name: string | RegExp) => page.getByRole('checkbox', { name });
   await expect(wires).toHaveCount(3);
   await expect(box('230 kV')).not.toBeChecked();
   await box('230 kV').check(); await expect(wires).toHaveCount(4);
-  await box('Direct current').uncheck(); await box('Power plants').uncheck();
+  await box('Direct current').uncheck(); await box('All power plants').uncheck();
   await expect(page.locator('.layer [data-kv="dc"]')).toHaveCount(0); await expect(page.locator('.layer circle')).toHaveCount(0);
   await page.reload();
   await expect(wires).toHaveCount(3); await expect(page.locator('.layer [data-kv="500"]')).toHaveAttribute('d', /^M/); await expect(page.locator('.layer circle')).toHaveCount(0);
-  // A plant chosen in the list brings the circles back.
+  // The list follows the switches: it comes back with a type.
+  await expect(page.getByRole('button', { name: /Janaúba/ })).toHaveCount(0); await box(/^Solar/).check();
   await page.getByRole('button', { name: /Janaúba/ }).click(); await expect(page.locator('.layer circle.ring')).toHaveCount(1);
+});
+
+test('plants: each type has a switch, thermal ones by fuel', async ({ page }) => {
+  await serve(page);
+  await page.goto('/en/?tab=plants');
+  const dots = page.locator('.layer circle'), box = (name: string | RegExp) => page.getByRole('checkbox', { name });
+  await expect(dots).toHaveCount(4);
+  await box(/^Gas/).uncheck(); await expect(dots).toHaveCount(3);
+  await expect(page).toHaveURL(/types=hydro\.wind\.solar\./);
+  await page.reload(); await expect(box(/^Gas/)).not.toBeChecked(); await expect(dots).toHaveCount(3);
+  await box('All power plants').check(); await expect(dots).toHaveCount(4);
+  // Links from 0.1.1 still work.
+  await page.goto('/en/?tab=plants&circles=off'); await expect(box(/^Hydro/)).not.toBeChecked(); await expect(dots).toHaveCount(0);
+});
+
+test('plants: substations are off at first, open with a click or by name, and claim no live data', async ({ page }) => {
+  await serve(page);
+  await page.goto('/en/?tab=plants');
+  const squares = page.locator('.layer .station'), card = page.locator('#panel .card');
+  await expect(page.getByRole('checkbox', { name: '500' })).toBeVisible(); await expect(squares).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Show substations' }).check(); await expect(squares).toHaveCount(1);
+  const b = (await squares.first().boundingBox())!; await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(card).toContainText('765 / 500 kV'); await expect(card).toContainText('6,600 MVA'); await expect(card).toContainText('-250 to 250 Mvar'); await expect(card).toContainText('ONS publishes no measurements per substation');
+  await expect(page.locator('.layer .linked')).toHaveCount(1);
+  await expect(page).toHaveURL(/station=PRIT/);
+  // A plant at the same place opens from the card.
+  await card.getByRole('button', { name: /Itaipu/ }).click(); await expect(card).toContainText('Hydro');
+  // One whose voltage is switched off is still found, and then shown.
+  await page.getByLabel('Find a substation').fill('so 230'); await page.getByRole('button', { name: /Só 230/ }).click();
+  await expect(card).toContainText('None in the ONS lists'); await expect(squares).toHaveCount(2);
+});
+
+test('blackouts: states turn red for the event chosen, with its own date', async ({ page }) => {
+  await serve(page);
+  await page.goto('/en/?tab=outages');
+  const map = page.locator('.map'), panel = page.locator('#panel'), red = page.locator('[data-out]');
+  await expect(map).toContainText('10 Nov 2009, 22:13'); await expect(map).toContainText('Record of a past event');
+  await expect(red).toHaveCount(1); await expect(panel).toContainText(/14\.5\sGW/);
+  await panel.getByRole('button', { name: 'Next in list' }).click();
+  await expect(map).toContainText('15 Aug 2023, 08:30'); await expect(red).toHaveCount(2); await expect(panel).toContainText('No data');
+  await expect(page).toHaveURL(/event=5%2F2023/); await page.reload(); await expect(red).toHaveCount(2);
+  await panel.getByRole('button', { name: /^2009:/ }).click(); await expect(map).toContainText('10 Nov 2009');
+  await expect(panel).toContainText('not the substation or line that failed');
 });
 
 test('plants: the map zooms, moves, and does not take a drag for a click', async ({ page }) => {

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
 const PORT = 5173, ADDRESS = `http://localhost:${PORT}/`;
-const FILES = ['archive', 'reservoirs', 'exchanges', 'cmo', 'curtailment', 'curtailment_hours', 'demand', 'hours', 'range', 'plan', 'plants'];
+const FILES = ['archive', 'reservoirs', 'exchanges', 'cmo', 'curtailment', 'curtailment_hours', 'demand', 'hours', 'range', 'plan', 'plants', 'stations', 'outages'];
 const STALE_HOURS = 20;
 
 const stop = text => { console.error(`\n${text}`); process.exit(1); };

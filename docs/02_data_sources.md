@@ -147,6 +147,18 @@ ONS files and feed read directly. Public projects read for context: `intermitten
 - **Turbinable spill** is the smaller of the water spilled and the spare turbine capacity, in average MW for the hour. At Itaipu it equalled the spare capacity in 99% of hours with spill in November 2026. Itaipu is the whole plant, both halves.
 - **Lines**: of 1,878 circuits in service, 31 are not drawn: an end without a place (Paraguayan side of Itaipu, among others), or ends far further apart than the line is long (one of 90 m would run 2,435 km).
 
+## Substations, fuels and interruptions (checked 30 Dec 2026)
+
+- **No operating data per substation.** The catalogue (93 datasets) has none: no load, voltage or on/off status, live or later.
+- `subestacao`: 1,685 rows are the voltage levels of 911 substations, each with one place and one owner. Lines, transformers and reactive equipment join by state and name; only 19 line ends do not.
+- `capacidade-transformacao`: nominal MVA. 252 of 2,086 rows are no longer in service. It covers part of the substations: no row means "not in the list".
+- `equipamento-controle-reativo` (path `equipamento_controle_reativo/EQP_CONTROLE_REATIVO`): synchronous and static compensators have no nominal value, but a lower and an upper limit.
+- `linha-transmissao`: the limits (`val_capacoper…`) are in amperes, by the data dictionary. The page shows the long-term one with its limiting factor. 230 lines have none.
+- **Fuels** (`nom_combustivel`): "RESÍDUO CICLO COMBINADO" is the steam side of a combined cycle, not waste, so the plant's other units decide. "RESÍDUOS INDUSTRIAIS" is mostly pulp mills and steelworks. Ten solar plants carry "EÓLICA" as fuel: go by the plant type.
+- `interrupcao_carga`: 8,426 rows, 6,925 events since 2007, one row per company and state, sometimes two. State and company only, never the equipment. It covers forced outages in the grid ONS operates and, when distribution alone failed, those above 100 MW for 10 minutes or more. ONS may revise it.
+- **Its times are the time on the clock, summer time included** (until 2019). The blackout of 10 November 2009 is 22:13 in the file: `-02:00`, not `-03:00`.
+- Sums by event may differ from reports: 15 August 2023 adds up to 23.6 GW.
+
 ## EPE Webmap: location of thermal and nuclear plants (checked 29 Dec 2026)
 
 - ONS files give no location for these plants. ANEEL's register would, but `dadosabertos.aneel.gov.br` and `sigel.aneel.gov.br` did not answer from this computer (connection timed out). Worth another try from elsewhere.

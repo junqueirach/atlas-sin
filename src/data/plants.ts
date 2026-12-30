@@ -6,7 +6,10 @@ import { REGIONS } from './types.ts';
 /** By voltage in kV: 230; 345 and 440; 500 and 525; 765. Direct current: 600 and 800. */
 export type LineClass = '230' | '345' | '500' | '765' | 'dc';
 /** lost: MWh in the month. Hydro: spilled water that could have gone through the turbines. Wind and solar: curtailment. Thermal and nuclear: does not apply. */
-export interface Plant { id: string; name: string; kind: 'hydro' | 'wind' | 'solar' | 'thermal' | 'nuclear'; region: Region; mw: number; at: [number, number]; lost: number | null; hours?: number; link?: true }
+export const FUELS = ['gas', 'biomass', 'oil', 'coal', 'waste'] as const;
+export type Fuel = (typeof FUELS)[number];
+/** `fuel`: the main one of a thermal plant. */
+export interface Plant { fuel?: Fuel; id: string; name: string; kind: 'hydro' | 'wind' | 'solar' | 'thermal' | 'nuclear'; region: Region; mw: number; at: [number, number]; lost: number | null; hours?: number; link?: true }
 export interface PlantsFile {
   /** Month of the energy lost. */
   month: string; dataTo: string; plants: Plant[];
@@ -22,7 +25,7 @@ export interface PlantsFile {
 }
 
 const day = (v: unknown): string => (v == null || v === '' ? '' : dayOf(local(v)));
-const point = (lon: unknown, lat: unknown): [number, number] | null => {
+export const point = (lon: unknown, lat: unknown): [number, number] | null => {
   const x = number(lon), y = number(lat);
   return x && y && x > -75 && x < -33 && y > -35 && y < 7 ? [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000] : null;
 };
@@ -30,8 +33,10 @@ export function km(a: [number, number], b: [number, number]): number {
   const r = Math.PI / 180, s = Math.sin(((a[1] - b[1]) * r) / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(((a[0] - b[0]) * r) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(s));
 }
-const region = (v: unknown): Region | null => { const s = text(v); return (REGIONS as readonly string[]).includes(s) ? (s as Region) : null; };
-const running = (from: unknown, to: unknown, today: string) => day(from) !== '' && day(from) <= today && (day(to) === '' || day(to) > today);
+export const region = (v: unknown): Region | null => { const s = text(v); return (REGIONS as readonly string[]).includes(s) ? (s as Region) : null; };
+export const running = (from: unknown, to: unknown, today: string) => day(from) !== '' && day(from) <= today && (day(to) === '' || day(to) > today);
+
+export const classOf = (kv: number): LineClass => (kv === 600 || kv === 800 ? 'dc' : kv >= 765 ? '765' : kv >= 500 ? '500' : kv >= 345 ? '345' : '230');
 
 /** A straight line cannot be longer than the line itself. Some slack: lengths are rounded, and a substation has a size. */
 export const believable = (straight: number, length: number | null): boolean => (length === null ? straight < 150 : straight <= length * 1.5 + 25);
@@ -47,7 +52,7 @@ export function linesOf(substations: Row[], lines: Row[], today: string): Pick<P
     const from = `${text(l.id_estado_terminalde)}|${text(l.nom_subestacao_de)}`, to = `${text(l.id_estado_terminalpara)}|${text(l.nom_subestacao_para)}`;
     const a = place.get(from), b = place.get(to), kv = number(l.val_niveltensao_kv);
     if (!a || !b || kv === null || !believable(km(a, b), number(l.val_comprimento))) { linesLeftOut++; continue; }
-    const c: LineClass = kv === 600 || kv === 800 ? 'dc' : kv >= 765 ? '765' : kv >= 500 ? '500' : kv >= 345 ? '345' : '230';
+    const c = classOf(kv);
     const key = [from, to].sort().join('>') + c, known = out.get(key);
     if (known) known.n++; else out.set(key, { c, a, b, n: 1 });
   }
@@ -107,16 +112,25 @@ export function groupsOf(rows: Row[], cut: Groups): Plant[] {
   });
 }
 
+/** null for the steam side of a combined cycle: it burns nothing of its own, so the plant's other units decide. */
+export function fuelOf(v: unknown): Fuel | null {
+  const s = text(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return /^RESIDUO CICLO/.test(s) ? null : /GAS/.test(s) ? 'gas' : /CARVAO/.test(s) ? 'coal' : /BIOMASSA/.test(s) ? 'biomass' : /OLEO|DIESEL/.test(s) ? 'oil' : /RESIDUOS IND/.test(s) ? 'waste' : null;
+}
+
 /** Thermal and nuclear plants in the ONS list, placed by the EPE map. Both use the same plant codes. */
 export function heatOf(units: Row[], places: Map<string, [number, number]>, today: string): { plants: Plant[]; unplaced: PlantsFile['unplaced'] } {
-  const all = new Map<string, Plant>();
+  const all = new Map<string, Plant>(), burnt = new Map<string, Map<Fuel, number>>();
   for (const u of units) {
     const type = text(u.nom_tipousina), k = core(u.ceg), r = region(u.id_subsistema);
     if (!/^(T[EÉ]RM|NUC)/.test(type) || !k || !r || !running(u.dat_entradaoperacao, u.dat_desativacao, today)) continue;
     const p = all.get(k) ?? { id: `t${k}`, name: named(text(u.nom_usina)), kind: /^NUC/.test(type) ? 'nuclear' as const : 'thermal' as const, region: r, mw: 0, at: places.get(k) ?? [0, 0], lost: null };
-    p.mw += number(u.val_potenciaefetiva) ?? 0;
-    all.set(k, p);
+    const mw = number(u.val_potenciaefetiva) ?? 0, fuel = p.kind === 'thermal' ? fuelOf(u.nom_combustivel) : null, by = burnt.get(k) ?? new Map<Fuel, number>();
+    p.mw += mw;
+    if (fuel) by.set(fuel, (by.get(fuel) ?? 0) + mw);
+    burnt.set(k, by); all.set(k, p);
   }
+  for (const [k, p] of all) { const main = [...burnt.get(k)!].sort((a, b) => b[1] - a[1])[0]; if (main) p.fuel = main[0]; }
   const rows = [...all].map(([k, p]) => ({ k, p: { ...p, mw: Math.round(p.mw) } })).filter(x => x.p.mw > 0), out = rows.filter(x => !places.has(x.k));
   return { plants: rows.filter(x => places.has(x.k)).map(x => x.p), unplaced: { n: out.length, mw: out.reduce((s, x) => s + x.p.mw, 0) } };
 }

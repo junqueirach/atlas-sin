@@ -2,7 +2,7 @@
 
 **English** · [Português](README.pt-BR.md)
 
-**Brazil's power system, live, on one map.** Generation, reservoirs, flows, prices and curtailment, from public data.
+**Brazil's power system, live, on one map.** Generation, reservoirs, flows, prices, curtailment and past blackouts, from public data.
 
 ### [Open the site →](https://junqueirach.github.io/atlas-sin/en/)
 
@@ -21,15 +21,19 @@ Nothing to install, no account, no cookies, no trackers. In Portuguese, English 
 | [Exchanges](https://junqueirach.github.io/atlas-sin/en/?tab=exchanges) | How much power moves between regions, and to and from neighbouring countries? |
 | [Market](https://junqueirach.github.io/atlas-sin/en/?tab=market) | What does energy cost (PLD and CMO), and what explains it? |
 | [Curtailment](https://junqueirach.github.io/atlas-sin/en/?tab=curtailment) | How much wind and solar energy is not used, where, when and why? Since 2021 |
-| [Plants and grid](https://junqueirach.github.io/atlas-sin/en/?tab=plants) | Where are the plants and transmission lines, and which plants could have generated more? |
+| [Plants and grid](https://junqueirach.github.io/atlas-sin/en/?tab=plants) | Where are the plants, substations and transmission lines, and which plants could have generated more? |
+| [Blackouts](https://junqueirach.github.io/atlas-sin/en/?tab=outages) | Which states lost supply, how much and for how long? Since 2007 |
 
-| Reservoirs | Curtailment | Plants and grid |
-|---|---|---|
-| ![Reservoirs tab](docs/images/reservoirs-en.png) | ![Curtailment tab](docs/images/curtailment-en.png) | ![Plants and grid tab](docs/images/plants-en.png) |
+| Reservoirs | Curtailment |
+|---|---|
+| ![Reservoirs tab](docs/images/reservoirs-en.png) | ![Curtailment tab](docs/images/curtailment-en.png) |
+| **Plants and grid** | **Blackouts** |
+| ![Plants and grid tab](docs/images/plants-en.png) | ![Blackouts tab](docs/images/outages-en.png) |
 
 ## Tips
 
 - **Click a region** on the map to see its own figures.
+- **Switch layers** in Plants and grid: each voltage, each type of plant, and the substations.
 - **Press play** on the timeline to watch the last seven days.
 - **Copy link** shares exactly what you see: tab, region and time.
 - **Download**, under each chart, saves the figures as a table (CSV) or the chart as an image.
@@ -44,6 +48,8 @@ Nothing to install, no account, no cookies, no trackers. In Portuguese, English 
 | Plan for the day | ONS | published the day before |
 | Reservoirs, exchanges, curtailment | ONS | about two days |
 | Marginal cost (CMO) | ONS | up to today |
+| Substations, lines, plants in service | ONS | one day |
+| Supply interruptions | ONS | one to a few days after the event |
 | Spot price (PLD) | CCEE | updated by hand; the page says when it is old |
 | Location of thermal and nuclear plants | EPE | changes rarely |
 

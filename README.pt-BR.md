@@ -2,7 +2,7 @@
 
 [English](README.md) · **Português**
 
-**O sistema elétrico brasileiro, ao vivo, em um só mapa.** Geração, reservatórios, intercâmbios, preços e cortes de geração, com dados públicos.
+**O sistema elétrico brasileiro, ao vivo, em um só mapa.** Geração, reservatórios, intercâmbios, preços, cortes de geração e apagões passados, com dados públicos.
 
 ### [Abrir o site →](https://junqueirach.github.io/atlas-sin/pt/)
 
@@ -21,15 +21,19 @@ Sem instalar nada, sem cadastro, sem cookies e sem rastreadores. Em português, 
 | [Intercâmbios](https://junqueirach.github.io/atlas-sin/pt/?tab=exchanges) | Quanta energia passa de uma região para outra e entre o Brasil e os países vizinhos? |
 | [Mercado](https://junqueirach.github.io/atlas-sin/pt/?tab=market) | Quanto custa a energia (PLD e CMO) e o que explica o preço? |
 | [Cortes de geração](https://junqueirach.github.io/atlas-sin/pt/?tab=curtailment) | Quanta energia eólica e solar deixa de ser usada, onde, quando e por quê? Desde 2021 |
-| [Usinas e rede](https://junqueirach.github.io/atlas-sin/pt/?tab=plants) | Onde estão as usinas e as linhas de transmissão, e quais usinas poderiam ter gerado mais? |
+| [Usinas e rede](https://junqueirach.github.io/atlas-sin/pt/?tab=plants) | Onde estão as usinas, as subestações e as linhas de transmissão, e quais usinas poderiam ter gerado mais? |
+| [Apagões](https://junqueirach.github.io/atlas-sin/pt/?tab=outages) | Quais estados ficaram sem energia, quanto e por quanto tempo? Desde 2007 |
 
-| Reservatórios | Cortes de geração | Usinas e rede |
-|---|---|---|
-| ![Aba Reservatórios](docs/images/reservoirs-pt.png) | ![Aba Cortes de geração](docs/images/curtailment-pt.png) | ![Aba Usinas e rede](docs/images/plants-pt.png) |
+| Reservatórios | Cortes de geração |
+|---|---|
+| ![Aba Reservatórios](docs/images/reservoirs-pt.png) | ![Aba Cortes de geração](docs/images/curtailment-pt.png) |
+| **Usinas e rede** | **Apagões** |
+| ![Aba Usinas e rede](docs/images/plants-pt.png) | ![Aba Apagões](docs/images/outages-pt.png) |
 
 ## Dicas
 
 - **Clique em uma região** do mapa para ver os números dela.
+- **Ligue e desligue camadas** em Usinas e rede: cada tensão, cada tipo de usina e as subestações.
 - **Aperte o play** na linha do tempo para rever os últimos sete dias.
 - **Copiar link** compartilha exatamente o que está na tela: aba, região e horário.
 - **Baixar**, abaixo de cada gráfico, salva os números em tabela (CSV) ou o gráfico em imagem.
@@ -44,6 +48,8 @@ Sem instalar nada, sem cadastro, sem cookies e sem rastreadores. Em português, 
 | Plano do dia | ONS | sai na véspera |
 | Reservatórios, intercâmbios e cortes | ONS | cerca de dois dias |
 | Custo marginal (CMO) | ONS | até o dia de hoje |
+| Subestações, linhas e usinas em serviço | ONS | um dia |
+| Interrupções de carga | ONS | de um a alguns dias depois do evento |
 | Preço à vista (PLD) | CCEE | atualizado à mão; a página avisa quando está antigo |
 | Localização das térmicas e nucleares | EPE | muda raramente |
 

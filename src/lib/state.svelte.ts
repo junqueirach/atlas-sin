@@ -6,9 +6,10 @@ import type { LineClass } from '../data/plants.ts';
 import type { ArchiveFile, Plant, PriceFile } from '../data/files.ts';
 import type { Area, Reading } from '../data/types.ts';
 import { files, Remote } from './remote.svelte.ts';
+import { typeOf, TYPES, type PlantType } from './types.ts';
 import { AT_FIRST, VOLTAGES } from './voltages.ts';
 
-export const TABS = ['overview', 'reservoirs', 'exchanges', 'market', 'curtailment', 'plants'] as const;
+export const TABS = ['overview', 'reservoirs', 'exchanges', 'market', 'curtailment', 'plants', 'outages'] as const;
 export type Tab = (typeof TABS)[number];
 
 const POLL_MS = 60_000;
@@ -35,7 +36,13 @@ class AppState {
   plant = $state<Plant | 'all'>('all');
   /** Plants tab: what the dots show, and the plant chosen. */
   plants = $state<'size' | 'lost'>('size');
-  circles = $state(true);
+  types = $state.raw<readonly PlantType[]>(TYPES);
+  /** Substations: off at first, to keep the map readable. */
+  stations = $state(false);
+  station = $state<string | null>(null);
+  /** Outages tab: the event chosen, and the year or order of the list. */
+  outage = $state<string | null>(null);
+  outages = $state<'latest' | 'largest' | number>('largest');
   lines = $state.raw<readonly LineClass[]>(AT_FIRST);
   pick = $state<string | null>(null);
   /** Slot shown in the replay. null = the latest reading. */
@@ -109,7 +116,8 @@ class AppState {
     if (this.tab === 'exchanges' || this.tab === 'market') void files.exchanges.load();
     if (this.tab === 'market') { void files.pld.load(); void files.cmo.load(); void files.cause.load(); }
     if (this.tab === 'curtailment') { void files.curtailment.load(); void files.hours.load(); }
-    if (this.tab === 'plants') void files.plants.load();
+    if (this.tab === 'plants') { void files.plants.load(); if (this.stations) void files.stations.load(); }
+    if (this.tab === 'outages') void files.outages.load();
     if (this.tab === 'overview') { void files.demand.load(); void files.plan.load(); void files.range.load(); }
   }
 
@@ -178,8 +186,23 @@ class AppState {
     this.writeUrl();
   }
 
-  choose(id: string | null): void { this.pick = this.pick === id ? null : id; this.writeUrl(); }
-  showCircles(on: boolean): void { this.circles = on; if (!on) this.pick = null; this.writeUrl(); }
+  choose(id: string): void {
+    this.pick = this.pick === id ? null : id; this.station = null;
+    const p = files.plants.value?.plants.find(x => x.id === id), k = p && typeOf(p);
+    if (k && this.pick && !this.types.includes(k)) this.types = TYPES.filter(x => x === k || this.types.includes(x));
+    this.writeUrl();
+  }
+  showTypes(on: readonly PlantType[]): void {
+    this.types = TYPES.filter(k => on.includes(k));
+    const p = files.plants.value?.plants.find(x => x.id === this.pick);
+    if (p && !this.types.includes(typeOf(p))) this.pick = null;
+    this.writeUrl();
+  }
+  showType(k: PlantType): void { this.showTypes(TYPES.filter(x => (x === k) !== this.types.includes(x))); }
+  showStations(on: boolean): void { this.stations = on; if (on) void files.stations.load(); else this.station = null; this.writeUrl(); }
+  chooseStation(id: string): void { this.station = this.station === id ? null : id; this.pick = null; this.writeUrl(); }
+  chooseOutage(id: string | null): void { this.outage = id; this.writeUrl(); }
+  listOutages(what: 'latest' | 'largest' | number): void { this.outages = what; this.outage = null; this.writeUrl(); }
   showLine(c: LineClass): void { this.lines = VOLTAGES.filter(v => (v === c) !== this.lines.includes(v)); this.writeUrl(); }
   showPlants(what: 'size' | 'lost'): void { this.plants = what; this.writeUrl(); }
 
@@ -187,7 +210,8 @@ class AppState {
     const q = new URLSearchParams();
     if (this.tab !== 'overview') q.set('tab', this.tab);
     if (this.area !== 'BR') q.set('region', this.area);
-    if (this.tab === 'plants') { if (this.plants === 'lost') q.set('show', 'lost'); if (this.pick) q.set('plant', this.pick); if (this.lines.join() !== AT_FIRST.join()) q.set('lines', this.lines.join('.') || 'none'); if (!this.circles) q.set('circles', 'off'); }
+    if (this.tab === 'plants') { if (this.plants === 'lost') q.set('show', 'lost'); if (this.pick) q.set('plant', this.pick); if (this.lines.join() !== AT_FIRST.join()) q.set('lines', this.lines.join('.') || 'none'); if (this.types.length < TYPES.length) q.set('types', this.types.join('.') || 'none'); if (this.stations) q.set('station', this.station ?? 'all'); }
+    if (this.tab === 'outages') { if (this.outages !== 'largest') q.set('list', String(this.outages)); if (this.outage) q.set('event', this.outage); }
     if (this.cursor !== null) q.set('t', new Date(slotTime(this.cursor)).toISOString().slice(0, 16) + 'Z');
     const s = q.toString();
     return s ? `?${s}` : '';
@@ -201,8 +225,16 @@ class AppState {
     const area = q.get('region') ?? 'BR';
     this.area = AREAS.includes(area) ? (area as Area) : 'BR';
     this.plants = q.get('show') === 'lost' ? 'lost' : 'size';
-    this.circles = q.get('circles') !== 'off';
-    this.pick = this.circles ? q.get('plant') : null;
+    // `circles=off` is in links shared from 0.1.1.
+    const types = q.get('circles') === 'off' ? [] : q.get('types')?.split('.');
+    this.types = types ? TYPES.filter(k => types.includes(k)) : TYPES;
+    this.pick = this.types.length ? q.get('plant') : null;
+    const station = q.get('station');
+    this.stations = station !== null;
+    this.station = station === 'all' ? null : station;
+    const list = q.get('list');
+    this.outages = list === 'latest' ? list : /^20\d\d$/.test(list ?? '') ? Number(list) : 'largest';
+    this.outage = q.get('event');
     const on = q.get('lines')?.split('.');
     this.lines = on ? VOLTAGES.filter(v => on.includes(v)) : AT_FIRST;
     const at = Date.parse(q.get('t') ?? '');

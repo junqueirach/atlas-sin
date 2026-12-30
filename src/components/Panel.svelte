@@ -4,6 +4,7 @@
   import CurtailmentPanel from './CurtailmentPanel.svelte';
   import ExchangesPanel from './ExchangesPanel.svelte';
   import MarketPanel from './MarketPanel.svelte';
+  import OutagesPanel from './OutagesPanel.svelte';
   import OverviewPanel from './OverviewPanel.svelte';
   import PlantsPanel from './PlantsPanel.svelte';
   import ReservoirsPanel from './ReservoirsPanel.svelte';
@@ -22,5 +23,6 @@
   {:else if app.tab === 'exchanges'}<ExchangesPanel />
   {:else if app.tab === 'market'}<MarketPanel />
   {:else if app.tab === 'plants'}<PlantsPanel />
+  {:else if app.tab === 'outages'}<OutagesPanel />
   {:else}<CurtailmentPanel />{/if}
 </section>

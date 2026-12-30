@@ -12,7 +12,7 @@
   --flow: #34444f; --on-flow: #fbfaf5; --focus: #a63a2e; --warn: #a63a2e;
   --hydro: #2f6dc0; --wind: #0f8a72; --solar: #ad7400; --dg: #e8bd62; --thermal: #a2322c; --nuclear: #8a63c4;
   --solarAll: var(--solar); --thermalAll: var(--thermal);
-  --water: #8db4e2; --r-ENE: #b0487e; --r-CNF: #5f8a1f; --r-REL: #4a5fc0; --r-PAR: #b8641c; --r-unknown: #6f7c84; --cut: #b0487e;
+  --water: #8db4e2; --r-ENE: #b0487e; --r-CNF: #5f8a1f; --r-REL: #4a5fc0; --r-PAR: #b8641c; --r-unknown: #6f7c84; --cut: #b0487e; --out: #c22a20;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -21,7 +21,7 @@
   --ink: #ecebe4; --ink-2: #b3bec5; --ink-3: #8896a0; --line: #394852;
   --flow: #d5d9d6; --on-flow: #22303a; --focus: #f0b45a; --warn: #d9695c;
   --hydro: #4c87d9; --wind: #1fa083; --solar: #c98f10; --dg: #6b5320; --thermal: #d4564a; --nuclear: #9b77d4;
-  --water: #2f5f9e; --r-ENE: #d0659b; --r-CNF: #6f9c30; --r-REL: #7280d8; --r-PAR: #d07a32; --r-unknown: #8896a0; --cut: #d0659b;
+  --water: #2f5f9e; --r-ENE: #d0659b; --r-CNF: #6f9c30; --r-REL: #7280d8; --r-PAR: #d07a32; --r-unknown: #8896a0; --cut: #d0659b; --out: #e2493c;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--paper); }
@@ -67,6 +67,12 @@ a { color: inherit; }
 .panel .hero { font-size: 56px; line-height: 1; font-weight: 700; margin: 14px 0 4px; }
 .panel .herolabel { margin: 0; }
 .panel .meters li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 5px 0; }
+
+/* Map switches. */
+.switches { list-style: none; margin: 0 0 10px; padding: 0; }
+.switches label { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; }
+.switches input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.switches .mw { margin-left: auto; }
 
 /* Transmission lines, on the map and in its key: told apart by width and dash, not colour. */
 .wire { fill: none; stroke: var(--ink-2); }

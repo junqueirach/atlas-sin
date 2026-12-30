@@ -26,7 +26,7 @@ export async function seed<T>(name: string): Promise<T | null> {
  * else stops the run: carrying on would publish the site without that file.
  */
 export async function pullPublished(site: string): Promise<void> {
-  for (const name of ['archive', 'reservoirs', 'exchanges', 'cmo', 'curtailment', 'curtailment_hours', 'demand', 'hours', 'range', 'plan', 'plants', 'status']) {
+  for (const name of ['archive', 'reservoirs', 'exchanges', 'cmo', 'curtailment', 'curtailment_hours', 'demand', 'hours', 'range', 'plan', 'plants', 'stations', 'outages', 'status']) {
     const res = await fetch(`${site.replace(/\/$/, '')}/data/${name}.json`, { headers: AGENT, signal: AbortSignal.timeout(30_000) });
     if (res.status === 404) { console.log(`  ${name}.json: not published yet`); continue; }
     if (!res.ok) throw new Error(`published ${name}.json: HTTP ${res.status}`);

@@ -15,6 +15,7 @@
   import { files } from '../lib/remote.svelte.ts';
   import { app, pldStale } from '../lib/state.svelte.ts';
   import PlantLayer from './PlantLayer.svelte';
+  import OutageLayer from './OutageLayer.svelte';
   import Hatch from './Hatch.svelte';
 
   const LABELS: { id: Region; at: [number, number] }[] = [
@@ -27,6 +28,8 @@
   // Zoom, on the plants tab only: the other maps have nothing smaller to show.
   let view = $state.raw({ k: 1, x: 0, y: 0 });
   const zoomable = $derived(app.tab === 'plants');
+  /** Where the plant or substation chosen is. */
+  const target = $derived(!zoomable ? null : app.pick ? (files.plants.value?.plants.find(p => p.id === app.pick)?.at ?? null) : app.station ? (files.stations.value?.stations.find(s => s.id === app.station)?.at ?? null) : null);
   const lens = $derived(zoomable ? view : { k: 1, x: 0, y: 0 });
   const MAX = 14;
   function look(k: number, x: number, y: number) {
@@ -39,7 +42,7 @@
     look(k, px - (px - view.x) * f, py - (py - view.y) * f);
   }
   const step = (by: number) => {
-    const d = zoomable && app.pick ? files.plants.value?.plants.find(p => p.id === app.pick) : null, p = d && lensed(d.at);
+    const p = target && lensed(target);
     if (p && p.x > 0 && p.x < width && p.y > 0 && p.y < height) zoomAt(p.x, p.y, by); else zoomAt(width / 2, height / 2, by);
   };
   const lensed = (ll: [number, number]) => { const p = xy(ll); return { x: p.x * lens.k + lens.x, y: p.y * lens.k + lens.y }; };
@@ -75,10 +78,10 @@
   }
   // A plant chosen in the list comes into sight.
   $effect(() => {
-    const p = files.plants.value?.plants.find(d => d.id === app.pick);
+    const p = target;
     if (p && projection) untrack(() => {
-      const at = lensed(p.at);
-      if (view.k > 1 && (at.x < 20 || at.x > width - 20 || at.y < 20 || at.y > height - 20)) { const q = xy(p.at); look(view.k, width / 2 - q.x * view.k, height / 2 - q.y * view.k); }
+      const at = lensed(p);
+      if (view.k > 1 && (at.x < 20 || at.x > width - 20 || at.y < 20 || at.y > height - 20)) { const q = xy(p); look(view.k, width / 2 - q.x * view.k, height / 2 - q.y * view.k); }
     });
   });
   $effect(() => { void width; void height; untrack(() => look(view.k, view.x, view.y)); });
@@ -86,7 +89,7 @@
   let near = $state(false);
   const spot = (e: MouseEvent): [number, number] => { const b = (e.currentTarget as Element).getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   /** A click on a plant is not a click on the region behind it. */
-  function choose(e: MouseEvent) { if (dragged) { dragged = false; e.stopPropagation(); return; } const id = layer?.find(...spot(e)); if (id && e.detail) { e.stopPropagation(); app.choose(id); } }
+  function choose(e: MouseEvent) { if (dragged) { dragged = false; e.stopPropagation(); return; } if (!e.detail) return; const s = layer?.findStation(...spot(e)), id = s ?? layer?.find(...spot(e)); if (id) { e.stopPropagation(); if (s) app.chooseStation(s); else app.choose(id); } }
   let canvas = $state<HTMLCanvasElement>();
   const small = $derived(width < 560);
 
@@ -177,7 +180,7 @@
   });
   const describe = (id: Region) => {
     const tank = tanks.find(x => x.id === id), fact = facts.find(x => x.id === id);
-    if (!app.replay) return `${t('a11y.selectRegion', { region: t(`region.${id}`) })}. ${app.tab === 'plants' ? '' : tank ? `${t('res.stored')} ${percent(tank.pct)}` : fact ? `${fact.big}. ${fact.small}` : t('status.noData')}`;
+    if (!app.replay) return `${t('a11y.selectRegion', { region: t(`region.${id}`) })}. ${app.tab === 'plants' || app.tab === 'outages' ? '' : tank ? `${t('res.stored')} ${percent(tank.pct)}` : fact ? `${fact.big}. ${fact.small}` : t('status.noData')}`;
     const v = labels.find(l => l.id === id)?.v;
     return `${t('a11y.selectRegion', { region: t(`region.${id}`) })}. ${v ? `${t('metric.generation')} ${powerText(v.total)}. ${balance(v.net)}` : t('status.noData')}`;
   };
@@ -266,6 +269,7 @@
           {/if}
         {/each}
       </g>
+      {#if app.tab === 'outages'}<OutageLayer {path} {xy} {small} />{/if}
       {#if app.tab === 'plants'}<PlantLayer bind:this={layer} xy={lensed} {scale} {small} {width} {height} zoom={lens.k} />{/if}
       {#if reading}
         <g class="guides" aria-hidden="true">

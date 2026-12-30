@@ -5,6 +5,8 @@ import { cmoRows, coversMonth, curtailment, dayOf, demandFile, hoursFile, planDa
 import type { ArchiveFile, CurtailmentFile, CurtailmentHoursFile, CutRow, PlanFile } from '../src/data/files.ts';
 import { monthly } from '../src/data/summary.ts';
 import { damsOf, groupsOf, heatOf, placesOf, inService, linesOf, type PlantsFile } from '../src/data/plants.ts';
+import { stationsOf } from '../src/data/stations.ts';
+import { outagesOf } from '../src/data/outages.ts';
 import { LIVE_URL, parseLive } from '../src/data/live.ts';
 import type { Reading } from '../src/data/types.ts';
 import { AGENT, read, readYear } from './lib/ons.ts';
@@ -14,7 +16,7 @@ const asked = process.argv.slice(2);
 const now = new Date(Date.now() - 3 * 3600e3); // Brasília civil time in the UTC fields
 if (process.env.PUBLISHED_URL) { console.log('published files'); await pullPublished(process.env.PUBLISHED_URL); await reloadStatus(); }
 // A site without its daily files gets them, whatever was asked.
-const bare = !(await load('reservoirs')) || !(await load<CurtailmentFile>('curtailment'))?.months || !(await load('curtailment_hours')) || !(await load('demand')) || !(await load('hours')) || !(await load('range')) || !(await load('plants'));
+const bare = !(await load('reservoirs')) || !(await load<CurtailmentFile>('curtailment'))?.months || !(await load('curtailment_hours')) || !(await load('demand')) || !(await load('hours')) || !(await load('range')) || !(await load<PlantsFile>('plants'))?.plants.some(p => p.fuel) || !(await load('stations')) || !(await load('outages'));
 const wants = (k: 'live' | 'daily'): boolean => !asked.length || asked.includes(k) || (k === 'daily' && bare);
 
 const BAL = ['id_subsistema', 'din_instante', 'val_gerhidraulica', 'val_gertermica', 'val_gereolica', 'val_gersolar', 'val_carga', 'val_intercambio'];
@@ -169,7 +171,7 @@ if (wants('daily')) {
     const today = now.toISOString().slice(0, 10), stem = (k: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k, 1)).toISOString().slice(0, 7).replace('-', '_');
     const wanted = async (path: string, columns: string[]) => { const r = await read(path, columns); if (!r?.length) throw new Error(`${path}: not published`); return r; };
     const FC = ['id_ons', 'id_subsistema', 'nom_usina_conjunto', 'nom_tipousina', 'val_latitudesecoletora', 'val_longitudesecoletora', 'val_latitudepontoconexao', 'val_longitudepontoconexao', 'val_capacidadeinstalada'];
-    const units = await wanted('capacidade-geracao/CAPACIDADE_GERACAO', ['id_subsistema', 'nom_tipousina', 'nom_usina', 'ceg', 'dat_entradaoperacao', 'dat_desativacao', 'val_potenciaefetiva']);
+    const units = await wanted('capacidade-geracao/CAPACIDADE_GERACAO', ['id_subsistema', 'nom_tipousina', 'nom_usina', 'ceg', 'dat_entradaoperacao', 'dat_desativacao', 'val_potenciaefetiva', 'nom_combustivel']);
     const list = await wanted('reservatorio/RESERVATORIOS', ['nom_reservatorio', 'ceg', 'id_subsistema', 'val_latitude', 'val_longitude']);
     // The latest month finished in both the curtailment and the spill files. One still being filled would pass a part for the whole.
     let c: (typeof closed)[number] | null = null, dams: ReturnType<typeof damsOf> | null = null;
@@ -201,5 +203,25 @@ if (wants('daily')) {
     const heat = heatOf(units, places, today);
     await save('plants', { month: c.month, dataTo: today, plants: [...dams.plants, ...groups, ...heat.plants], unplaced: heat.unplaced, ...lines, inService: inService(units, today), itaipuPinned: dams.itaipuPinned } satisfies PlantsFile);
     return { dataTo: today };
+  });
+  await job('stations', async () => {
+    const wanted = async (path: string, columns: string[]) => { const r = await read(path, columns); if (!r?.length) throw new Error(`${path}: not published`); return r; };
+    const LIFE = ['id_estado', 'nom_subestacao', 'dat_entradaoperacao', 'dat_desativacao'];
+    const [places, transformers, reactive, lines] = await Promise.all([
+      wanted('subestacao/SUBESTACAO', ['id_subsistema', 'id_estado', 'nom_agente_principal', 'id_subestacao', 'nom_subestacao', 'val_niveltensao', 'val_latitude', 'val_longitude']),
+      wanted('capacidade-transformacao/CAPACIDADE_TRANSFORMACAO', [...LIFE, 'val_tensaoprimario_kv', 'val_tensaosecundario_kv', 'val_potencianominal_mva']),
+      wanted('equipamento_controle_reativo/EQP_CONTROLE_REATIVO', [...LIFE, 'nom_tipoequipamento', 'val_potreativanominal_mvar', 'val_limiteinferior_mvar', 'val_limitesuperior_mvar']),
+      wanted('linha_transmissao/LINHA_TRANSMISSAO', ['id_estado_terminalde', 'id_estado_terminalpara', 'nom_subestacao_de', 'nom_subestacao_para', 'val_niveltensao_kv', 'dat_desativacao', 'dat_entradaoperacao', 'val_comprimento', 'val_capacoperlongacomlimit']),
+    ]);
+    const file = stationsOf(places, transformers, reactive, lines, now.toISOString().slice(0, 10));
+    if (file.stations.length < 500) throw new Error(`only ${file.stations.length} substations`);
+    await save('stations', file);
+    return { dataTo: file.dataTo };
+  });
+  await job('outages', async () => {
+    const rows = await read('interrupcao_carga/INTERRUPCAO_CARGA', ['cod_perturbacao', 'din_interrupcaocarga', 'id_subsistema', 'id_estado', 'nom_agente', 'val_cargainterrompida_mw', 'val_tempomedio_minutos', 'val_energianaosuprida_mwh', 'flg_envolveuredebasica', 'flg_envolveuredeoperacao']);
+    const file = outagesOf(rows ?? [], Date.now());
+    await save('outages', file);
+    return { dataTo: file.dataTo };
   });
 }

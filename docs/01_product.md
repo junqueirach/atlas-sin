@@ -1,6 +1,6 @@
 # Product
 
-One full-screen page with a map, five tabs, a side panel and a timeline. The tab, region, time and language are held in the URL, so any view can be shared.
+One full-screen page with a map, seven tabs, a side panel and a timeline. The tab, region, time and language are held in the URL, so any view can be shared.
 
 Languages: `/pt/`, `/en/`, `/es/`. The root redirects by browser language and falls back to Portuguese. Each page has its own title, description and `hreflang` links. Switching language keeps the current view.
 
@@ -57,7 +57,15 @@ The question: *how much wind and solar was available but not used, where and why
 
 ## Plants and grid
 
-A tab of its own, with zoom (wheel, pinch, buttons). Dams, wind and solar groups, thermal and nuclear plants, and lines of 230 kV and above. Circles show installed capacity, or the energy lost in the last closed month: turbinable spill for hydro, curtailment for wind and solar. The two are never added: ONS estimates them by different methods. Lines are straight between substations and say so. Lines of 230 to 440 kV appear on phones only when zoomed in. Thermal plants without a known location are counted on the page.
+A tab of its own, with zoom (wheel, pinch, buttons). Dams, wind and solar groups, thermal and nuclear plants, and lines of 230 kV and above. Circles show installed capacity, or the energy lost in the last closed month: turbinable spill for hydro, curtailment for wind and solar. The two are never added: ONS estimates them by different methods. Lines are straight between substations and say so. Each voltage and each type of plant has its own switch; thermal plants go by main fuel and share one colour. Thermal plants without a known location are counted on the page.
+
+**Substations** are a layer of their own, off at first, for the voltages switched on. A click, or the search, opens one: voltages, transformers, voltage control, circuits with their limits, plants within 3 km. The card says that load, voltage and status have no data.
+
+## Blackouts
+
+The interruptions ONS records after the event, since 2007. The states affected turn red, more strongly the more load was lost; the map carries the date and the words "past event". Never paint a substation or line: ONS does not name them. The mean times until supply was back are per company; they are shown as a range, never averaged or animated. Totals are sums of the ONS records and are labelled so.
+
+A live warning (a sudden drop in national load) was left for later: it needs testing on past data first.
 
 ## Downloads
 

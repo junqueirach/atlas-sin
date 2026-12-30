@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.0 (30 December 2026)
+
+- Power plants can be switched on and off by type: hydro, wind, solar, gas, biomass, oil and diesel, coal, industrial waste, nuclear.
+- Substations: a new layer, off at first. A click shows voltages, transformers, voltage control, the circuits connected with their limits, and the plants near by. ONS publishes no live measurements per substation, and the page says so.
+- Blackouts: a new tab with the interruptions ONS has recorded since 2007. The states affected turn red for the event chosen.
+
 ## 0.1.1 (30 December 2026)
 
 - Transmission lines are told apart by thickness and pattern: 230 kV, 345 and 440 kV, 500 and 525 kV, 765 kV and direct current.

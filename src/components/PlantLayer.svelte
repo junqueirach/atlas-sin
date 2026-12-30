@@ -1,20 +1,21 @@
 <script lang="ts">
   // Plants and lines, inside the map's SVG. The lists in the panel are the way in for the keyboard and screen readers.
-  import type { LineClass, Plant } from '../data/plants.ts';
+  import type { Plant } from '../data/plants.ts';
   import { energyText, powerText } from '../lib/format.ts';
   import { files } from '../lib/remote.svelte.ts';
   import { app } from '../lib/state.svelte.ts';
+  import { LINE, VOLTAGES } from '../lib/voltages.ts';
 
   let { xy, scale, small, width, height, zoom }: { width: number; height: number; zoom: number; xy: (ll: [number, number]) => { x: number; y: number }; scale: number; small: boolean } = $props();
   const f = $derived(files.plants.value);
-  const CLASSES: LineClass[] = ['ac', 'ehv', 'dc'];
-  const wires = $derived(CLASSES.filter(c => f && !(small && zoom < 2 && c === 'ac')).map(c => ({ c, d: f!.lines.filter(l => l.c === c).map(l => { const a = xy(l.a), b = xy(l.b); return `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`; }).join('') })));
+  const thin = $derived(small ? 0.65 : 1);
+  const wires = $derived(VOLTAGES.filter(c => f && app.lines.includes(c)).reverse().map(c => ({ c, d: f!.lines.filter(l => l.c === c).map(l => { const a = xy(l.a), b = xy(l.b); return `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`; }).join('') })));
   const lost = $derived(app.plants === 'lost');
   const value = (p: Plant) => (lost ? (p.lost ?? 0) : p.mw);
   const text = (p: Plant) => (lost ? energyText(p.lost ?? 0) : powerText(p.mw));
   // Area follows the value. One scale for the whole country, so that a region looks the same when chosen.
   const top = $derived(Math.max(1, ...(f?.plants ?? []).map(value)));
-  const dots = $derived((f?.plants ?? []).filter(p => value(p) > 0).map(p => ({ p, ...xy(p.at), r: Math.max((small ? 1.2 : 1.6) * Math.sqrt(zoom), Math.sqrt(value(p) / top) * (lost ? 40 : 30) * scale * Math.sqrt(zoom)), dim: app.area !== 'BR' && p.region !== app.area })).filter(d => zoom === 1 || (d.x > -60 && d.x < width + 60 && d.y > -60 && d.y < height + 60)).sort((a, b) => b.r - a.r));
+  const dots = $derived((app.circles ? f?.plants ?? [] : []).filter(p => value(p) > 0).map(p => ({ p, ...xy(p.at), r: Math.max((small ? 1.2 : 1.6) * Math.sqrt(zoom), Math.sqrt(value(p) / top) * (lost ? 40 : 30) * scale * Math.sqrt(zoom)), dim: app.area !== 'BR' && p.region !== app.area })).filter(d => zoom === 1 || (d.x > -60 && d.x < width + 60 && d.y > -60 && d.y < height + 60)).sort((a, b) => b.r - a.r));
   /** Names for the largest, where they fit. */
   const names = $derived.by(() => {
     const out: { p: Plant; x: number; y: number; w: number }[] = [];
@@ -48,7 +49,7 @@
 </script>
 
 <g aria-hidden="true" class="layer">
-  {#each wires as w (w.c)}<path class={`wire ${w.c}`} d={w.d} />{/each}
+  {#each wires as w (w.c)}<path class="wire" data-kv={w.c} d={w.d} stroke-width={LINE[w.c].w * thin} stroke-dasharray={LINE[w.c].dash} />{#if LINE[w.c].gap}<path class="wire gap" d={w.d} stroke-width={LINE[w.c].gap! * thin} />{/if}{/each}
   {#each dots as d (d.p.id)}<circle class={d.dim ? 'dim' : ''} cx={d.x} cy={d.y} r={d.r} fill={`var(--${d.p.kind})`} />{/each}
   {#if picked}<circle class="ring" cx={picked.x} cy={picked.y} r={picked.r + 4} />{/if}
   {#each names.filter(n => !tip || n.p.id !== tip.p.id && Math.hypot(n.x - tip.x, n.y - tip.y + tip.r) > 90) as n (n.p.id)}<text x={n.x} y={n.y}>{n.p.name}<tspan x={n.x} dy="15" class="v">{text(n.p)}</tspan></text>{/each}

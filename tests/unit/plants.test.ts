@@ -8,8 +8,8 @@ const line = (a: string, b: string, kv: string, length: number | null, more = {}
 describe('lines', () => {
   const places = [sub('A', -45, -19), sub('B', -44, -19), sub('C', -60, -3)];
   it('joins parallel circuits, whichever way they are written', () => {
-    const r = linesOf(places, [line('A', 'B', '500', 110), line('B', 'A', '500', 110), line('A', 'B', '230', 110), line('A', 'B', '800', 110)], TODAY);
-    expect(r.lines.map(l => [l.c, l.n])).toEqual([['ehv', 2], ['ac', 1], ['dc', 1]]);
+    const r = linesOf(places, [line('A', 'B', '500', 110), line('B', 'A', '500', 110), line('A', 'B', '230', 110), line('A', 'B', '800', 110), line('A', 'B', '525', 110), line('A', 'B', '440', 110), line('A', 'B', '345', 110), line('A', 'B', '765', 110), line('A', 'B', '600', 110)], TODAY);
+    expect(r.lines.map(l => [l.c, l.n])).toEqual([['500', 3], ['230', 1], ['dc', 2], ['345', 2], ['765', 1]]);
   });
   it('leaves out and counts ends that cannot be right, and skips lines not in service', () => {
     const r = linesOf(places, [line('A', 'C', '500', 0.1), line('A', 'X', '500', 10), line('A', 'B', '500', 110, { dat_desativacao: '2020-01-01' }), line('A', 'B', '500', 110, { dat_entradaoperacao: '2027-05-01' })], TODAY);

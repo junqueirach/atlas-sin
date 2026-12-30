@@ -41,7 +41,7 @@ const DATA: Record<string, unknown> = {
   range: { from: day(365), dataTo: day(1), areas: every(() => Object.fromEntries(['load', 'hydro', 'wind', 'solarAll', 'thermalAll'].map(k => [k, Array(24).fill([0, 10, 20, 30, 40, 50, 1000])]))), corridors: Object.fromEntries(['S-SE', 'SE-NE', 'N-SE', 'N-NE'].map(c => [c, Array(24).fill([-9000, -8000, -4000, 0, 4000, 8000, 9000])])) },
   plan: { days: { [day(0)]: every(() => ({ load: Array.from({ length: 48 }, (_, i) => (i === 38 ? 110200 : 95000)), hydro: Array(48).fill(50000), renewable: Array(48).fill(40000), thermal: Array(48).fill(8000) })) } },
   plants: { month: day(31).slice(0, 7), dataTo: day(0), linesLeftOut: 3, linesTotal: 90, itaipuPinned: 0.99, unplaced: { n: 24, mw: 6206 }, inService: { hydro: 109678, wind: 34717, solar: 22552, thermal: 33189, nuclear: 1990 },
-    lines: [{ c: 'ehv', a: [-54.6, -25.4], b: [-46, -23], n: 2 }, { c: 'dc', a: [-51.8, -3.1], b: [-46, -22], n: 1 }],
+    lines: [{ c: '500', a: [-54.6, -25.4], b: [-46, -23], n: 2 }, { c: 'dc', a: [-51.8, -3.1], b: [-46, -22], n: 1 }],
     plants: [{ id: 'h1', name: 'Itaipu', kind: 'hydro', region: 'SE', mw: 14000, at: [-54.6, -25.4], lost: 2044000, hours: 72 }, { id: 'w1', name: 'Araçás', kind: 'wind', region: 'NE', mw: 168, at: [-42.6, -14.1], lost: 9000 }, { id: 's1', name: 'Janaúba', kind: 'solar', region: 'SE', mw: 1000, at: [-43.3, -15.8], lost: null }] },
   status: { reservoirs: { dataTo: day(1), tried: new Date().toISOString(), ok: true } },
 };
@@ -141,6 +141,21 @@ test('plants: a circle or a name opens the plant', async ({ page }) => {
   await page.getByRole('link', { name: 'Español' }).click();
   await expect(panel.locator('.card')).toContainText('Janaúba');
   await expect(panel).toContainText('no se suman');
+});
+
+test('plants: lines are switched by voltage, and the address keeps the choice', async ({ page }) => {
+  await serve(page);
+  await page.goto('/en/?tab=plants');
+  const wires = page.locator('.layer .wire:not(.gap)'), box = (name: string) => page.getByRole('checkbox', { name });
+  await expect(wires).toHaveCount(3);
+  await expect(box('230 kV')).not.toBeChecked();
+  await box('230 kV').check(); await expect(wires).toHaveCount(4);
+  await box('Direct current').uncheck(); await box('Power plants').uncheck();
+  await expect(page.locator('.layer [data-kv="dc"]')).toHaveCount(0); await expect(page.locator('.layer circle')).toHaveCount(0);
+  await page.reload();
+  await expect(wires).toHaveCount(3); await expect(page.locator('.layer [data-kv="500"]')).toHaveAttribute('d', /^M/); await expect(page.locator('.layer circle')).toHaveCount(0);
+  // A plant chosen in the list brings the circles back.
+  await page.getByRole('button', { name: /Janaúba/ }).click(); await expect(page.locator('.layer circle.ring')).toHaveCount(1);
 });
 
 test('plants: the map zooms, moves, and does not take a drag for a click', async ({ page }) => {

@@ -15,7 +15,7 @@ const projection = geoAzimuthalEqualArea().rotate([54, 14]).fitExtent([[590, 28]
 const xy = p => projection(p).map(v => v.toFixed(1));
 const shapes = c => (c.features ?? [c]).map(f => `<path d="${path(f)}"/>`).join('');
 const map = `<g fill="#e4e5dd">${shapes(near)}</g><g fill="#f4efe1" stroke="#6b757b" stroke-width="1.2">${shapes(land)}</g><g fill="none" stroke="#b9b7a8" stroke-width=".7">${shapes(states)}</g>
-  <g stroke="#6b757b" fill="none">${lines.map(l => { const [a, b] = [xy(l.a), xy(l.b)]; return `<path d="M${a}L${b}" stroke-width="${l.c === 'dc' ? 2 : l.c === 'ehv' ? 1.2 : 0.5}" ${l.c === 'dc' ? 'stroke-dasharray="6 4"' : ''} opacity=".7"/>`; }).join('')}</g>
+  <g stroke="#6b757b" fill="none">${lines.map(l => { const [a, b] = [xy(l.a), xy(l.b)]; return `<path d="M${a}L${b}" stroke-width="${l.c === 'dc' || l.c === '765' ? 2 : l.c === '500' ? 1.2 : 0.5}" ${l.c === 'dc' ? 'stroke-dasharray="6 4"' : ''} opacity=".7"/>`; }).join('')}</g>
   <g fill-opacity=".78" stroke="#fffdf6" stroke-width=".7">${[...plants].sort((a, b) => b.mw - a.mw).map(p => { const [x, y] = xy(p.at); return `<circle cx="${x}" cy="${y}" r="${(0.19 * Math.sqrt(p.mw)).toFixed(1)}" fill="${COLOR[p.kind]}"/>`; }).join('')}</g>`;
 
 const browser = await chromium.launch();

@@ -3,7 +3,8 @@ import { dayOf, local, number, text, type Groups, type Row } from './bulk.ts';
 import type { Region } from './types.ts';
 import { REGIONS } from './types.ts';
 
-export type LineClass = 'ac' | 'ehv' | 'dc';
+/** By voltage in kV: 230; 345 and 440; 500 and 525; 765. Direct current: 600 and 800. */
+export type LineClass = '230' | '345' | '500' | '765' | 'dc';
 /** lost: MWh in the month. Hydro: spilled water that could have gone through the turbines. Wind and solar: curtailment. Thermal and nuclear: does not apply. */
 export interface Plant { id: string; name: string; kind: 'hydro' | 'wind' | 'solar' | 'thermal' | 'nuclear'; region: Region; mw: number; at: [number, number]; lost: number | null; hours?: number; link?: true }
 export interface PlantsFile {
@@ -46,7 +47,7 @@ export function linesOf(substations: Row[], lines: Row[], today: string): Pick<P
     const from = `${text(l.id_estado_terminalde)}|${text(l.nom_subestacao_de)}`, to = `${text(l.id_estado_terminalpara)}|${text(l.nom_subestacao_para)}`;
     const a = place.get(from), b = place.get(to), kv = number(l.val_niveltensao_kv);
     if (!a || !b || kv === null || !believable(km(a, b), number(l.val_comprimento))) { linesLeftOut++; continue; }
-    const c: LineClass = kv === 600 || kv === 800 ? 'dc' : kv >= 500 ? 'ehv' : 'ac';
+    const c: LineClass = kv === 600 || kv === 800 ? 'dc' : kv >= 765 ? '765' : kv >= 500 ? '500' : kv >= 345 ? '345' : '230';
     const key = [from, to].sort().join('>') + c, known = out.get(key);
     if (known) known.n++; else out.set(key, { c, a, b, n: 1 });
   }

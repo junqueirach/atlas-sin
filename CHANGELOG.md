@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.1 (30 December 2026)
+
+- Transmission lines are told apart by thickness and pattern: 230 kV, 345 and 440 kV, 500 and 525 kV, 765 kV and direct current.
+- Each voltage, and the power plants, can be switched on and off. The map starts with 500 kV and above. Links keep the choice.
+
 ## 0.1.0 (30 December 2026)
 
 First version.

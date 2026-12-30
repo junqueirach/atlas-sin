@@ -1,7 +1,7 @@
 {
   "name": "brazil-grid-atlas",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Interactive map of Brazil's power system (SIN)",
   "license": "MIT",
   "homepage": "https://junqueirach.github.io/atlas-sin/",

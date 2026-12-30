@@ -2,9 +2,11 @@ import { clean, cleanAll, type Drop } from '../data/clean.ts';
 import { DELAYED_AFTER_MS } from '../data/limits.ts';
 import { LIVE_URL, parseLive } from '../data/live.ts';
 import { gridOf, lastSlotOf, SLOTS, slotOf, slotTime } from '../data/slots.ts';
+import type { LineClass } from '../data/plants.ts';
 import type { ArchiveFile, Plant, PriceFile } from '../data/files.ts';
 import type { Area, Reading } from '../data/types.ts';
 import { files, Remote } from './remote.svelte.ts';
+import { AT_FIRST, VOLTAGES } from './voltages.ts';
 
 export const TABS = ['overview', 'reservoirs', 'exchanges', 'market', 'curtailment', 'plants'] as const;
 export type Tab = (typeof TABS)[number];
@@ -33,6 +35,8 @@ class AppState {
   plant = $state<Plant | 'all'>('all');
   /** Plants tab: what the dots show, and the plant chosen. */
   plants = $state<'size' | 'lost'>('size');
+  circles = $state(true);
+  lines = $state.raw<readonly LineClass[]>(AT_FIRST);
   pick = $state<string | null>(null);
   /** Slot shown in the replay. null = the latest reading. */
   cursor = $state<number | null>(null);
@@ -175,13 +179,15 @@ class AppState {
   }
 
   choose(id: string | null): void { this.pick = this.pick === id ? null : id; this.writeUrl(); }
+  showCircles(on: boolean): void { this.circles = on; if (!on) this.pick = null; this.writeUrl(); }
+  showLine(c: LineClass): void { this.lines = VOLTAGES.filter(v => (v === c) !== this.lines.includes(v)); this.writeUrl(); }
   showPlants(what: 'size' | 'lost'): void { this.plants = what; this.writeUrl(); }
 
   query(): string {
     const q = new URLSearchParams();
     if (this.tab !== 'overview') q.set('tab', this.tab);
     if (this.area !== 'BR') q.set('region', this.area);
-    if (this.tab === 'plants') { if (this.plants === 'lost') q.set('show', 'lost'); if (this.pick) q.set('plant', this.pick); }
+    if (this.tab === 'plants') { if (this.plants === 'lost') q.set('show', 'lost'); if (this.pick) q.set('plant', this.pick); if (this.lines.join() !== AT_FIRST.join()) q.set('lines', this.lines.join('.') || 'none'); if (!this.circles) q.set('circles', 'off'); }
     if (this.cursor !== null) q.set('t', new Date(slotTime(this.cursor)).toISOString().slice(0, 16) + 'Z');
     const s = q.toString();
     return s ? `?${s}` : '';
@@ -195,7 +201,10 @@ class AppState {
     const area = q.get('region') ?? 'BR';
     this.area = AREAS.includes(area) ? (area as Area) : 'BR';
     this.plants = q.get('show') === 'lost' ? 'lost' : 'size';
-    this.pick = q.get('plant');
+    this.circles = q.get('circles') !== 'off';
+    this.pick = this.circles ? q.get('plant') : null;
+    const on = q.get('lines')?.split('.');
+    this.lines = on ? VOLTAGES.filter(v => on.includes(v)) : AT_FIRST;
     const at = Date.parse(q.get('t') ?? '');
     const slot = slotOf(at);
     this.cursor = Number.isNaN(at) || slot > slotOf(Date.now()) || slot < slotOf(Date.now()) - 2 * SLOTS ? null : slot;

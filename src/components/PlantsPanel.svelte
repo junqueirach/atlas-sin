@@ -4,6 +4,7 @@
   import { t } from '../lib/i18n.ts';
   import { files } from '../lib/remote.svelte.ts';
   import { app } from '../lib/state.svelte.ts';
+  import { LINE, VOLTAGES } from '../lib/voltages.ts';
   import NoFile from './NoFile.svelte';
   import Term from './Term.svelte';
 
@@ -18,12 +19,11 @@
   const total = (x: Plant[]) => x.reduce((s, p) => s + p.lost!, 0);
   const picked = $derived(f?.plants.find(p => p.id === app.pick) ?? null);
   const monthHours = $derived(f ? new Date(Date.UTC(+f.month.slice(0, 4), +f.month.slice(5), 0)).getUTCDate() * 24 : 0);
-  const CLASSES = ['ac', 'ehv', 'dc'] as const;
 </script>
 
 {#snippet list(rows: Plant[], lost: boolean)}
   <ol>
-    {#each rows as p (p.id)}<li><button aria-pressed={app.pick === p.id} onclick={() => app.choose(p.id)}><span><i style:background={`var(--${p.kind})`}></i>{p.name}</span><span class="mw">{lost ? energyText(p.lost!) : powerText(p.mw)}</span></button></li>{/each}
+    {#each rows as p (p.id)}<li><button aria-pressed={app.pick === p.id} onclick={() => { app.circles = true; app.choose(p.id); }}><span><i style:background={`var(--${p.kind})`}></i>{p.name}</span><span class="mw">{lost ? energyText(p.lost!) : powerText(p.mw)}</span></button></li>{/each}
   </ol>
 {/snippet}
 
@@ -44,6 +44,12 @@
     {:else}<p class="time">{t('plants.hint')}</p>{/if}
   </div>
 
+  <h2>{t('plants.lines')}</h2>
+  <ul class="switches">
+    {#each VOLTAGES as v (v)}{const l = $derived(LINE[v])}<li><label><input type="checkbox" checked={app.lines.includes(v)} onchange={() => app.showLine(v)} /><svg width="44" height="10" aria-hidden="true"><line class="wire" x2="44" y1="5" y2="5" stroke-width={l.w} stroke-dasharray={l.dash} />{#if l.gap}<line class="wire gap" x2="44" y1="5" y2="5" stroke-width={l.gap} />{/if}</svg>{t(`line.${v}`)}</label></li>{/each}
+    <li class="apart"><label><input type="checkbox" checked={app.circles} onchange={e => app.showCircles(e.currentTarget.checked)} /><svg width="44" height="14" aria-hidden="true"><circle cx="22" cy="7" r="6" /></svg>{t('line.circles')}</label></li>
+  </ul>
+
   {#if app.plants === 'size'}
     <h2>{t('plants.onMap')}</h2>
     <ul class="rows">{#each kinds as x (x.k)}<li><span><i style:background={`var(--${x.k})`}></i>{t(`source.${x.k}`)} <em>{whole(x.n)}</em></span><span class="mw">{powerText(x.mw)}</span></li>{/each}</ul>
@@ -62,8 +68,6 @@
     <p class="under">{t('plants.apart')}</p>
   {/if}
 
-  <h2>{t('plants.lines')}</h2>
-  <ul class="keys">{#each CLASSES as c (c)}<li><svg width="34" height="10" aria-hidden="true"><line x1="0" x2="34" y1="5" y2="5" class={`wire ${c}`} /></svg>{t(`plants.${c}`)}</li>{/each}</ul>
   <div class="notes">
     <p>{t('plants.straight')}</p>
     <p>{t('plants.leftOut', { value: whole(f.linesLeftOut), total: whole(f.linesTotal) })}</p>
@@ -86,6 +90,9 @@
   li button:hover { background: var(--land-hover); }
   li [aria-pressed='true'] { background: var(--land-on); }
   .mw { font-weight: 600; white-space: nowrap; }
-  .keys { list-style: none; margin: 0 0 10px; padding: 0; }
-  .keys li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+  .switches { list-style: none; margin: 0 0 10px; padding: 0; }
+  .switches label { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; }
+  .switches input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+  .switches circle { fill: var(--hydro); fill-opacity: 0.72; }
+  .apart { border-top: 1px solid var(--line); }
 </style>

@@ -39,8 +39,8 @@
         {/each}
       {/if}
     </ul>
-  {:else}<p class="gap">{t('status.noData')}. {t('status.flowsDropped')}</p>{/if}
-{:else}<p class="gap">{t('status.noData')}. {t(app.partialDay ? 'status.dayIncomplete' : app.discarded ? 'status.discarded' : 'status.noReading')}</p>{/if}
+  {:else}<p class="gap">{t('status.noData')}. {t(app.whyNoFlows)}</p>{/if}
+{:else}<p class="gap">{t('status.noData')}. {t(app.why)}</p>{/if}
 
 {#if f}
   <h2>{t('exch.week')}</h2>

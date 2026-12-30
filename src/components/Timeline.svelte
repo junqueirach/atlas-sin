@@ -9,7 +9,7 @@
 
   const H = 64;
   let width = $state(0);
-  const position = $derived((app.cursor ?? app.grid.end) - app.grid.start);
+  const position = $derived(Math.max(0, (app.cursor ?? app.grid.end) - app.grid.start));
   const hourly = $derived(app.grid.rows.some(r => r?.kind === 'hourly'));
   const views = $derived(app.grid.rows.map(r => r && viewOf(r, app.area, hourly)));
   const peak = $derived(Math.max(1, ...views.map(v => v?.total ?? 0)));
@@ -30,7 +30,8 @@
       return { source, d };
     });
   });
-  const holes = $derived(app.drops.filter(d => d.what !== 'day').map(d => ({ i: slotOf(d.t) - app.grid.start, what: d.what })).filter(h => h.i >= 0 && h.i < SLOTS));
+  /** One mark for each half hour, however many readings were discarded in it. */
+  const holes = $derived([...new Map(app.drops.filter(d => d.what !== 'day').map(d => [slotOf(d.t) - app.grid.start, d.what]))].map(([i, what]) => ({ i, what })).filter(h => h.i >= 0 && h.i < SLOTS));
   const days = $derived.by(() => {
     const out: { i: number; ms: number }[] = [];
     for (let i = 0; i < SLOTS; i++) { const ms = slotTime(app.grid.start + i); if (fmtHour(ms) === '00:00') out.push({ i, ms }); }

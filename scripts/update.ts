@@ -46,7 +46,9 @@ if (wants('daily')) {
     const balance = recent(await readYear('balanco_energia_subsistema_ho/BALANCO_ENERGIA_SUBSISTEMA', BAL, now, 12), 14);
     const partial = daysWithoutDistributed(balance);
     for (const d of partial) lost.push({ t: `${d}T00:00:00-03:00`, what: 'day', why: 'hourly file without distributed generation' });
-    hourly = hourlyReadings(balance, national ?? [], international ?? [], localIso(Date.now() - 11 * 86400e3)).filter(r => !partial.includes(dayOf(r.t)));
+    // Without the exchange files, those already held stay.
+    const heldFlows = new Map((await load<ArchiveFile>('archive'))?.readings.filter(r => r.kind === 'hourly').map(r => [r.t, r.exchange]) ?? []);
+    hourly = hourlyReadings(balance, national ?? [], international ?? [], localIso(Date.now() - 11 * 86400e3)).filter(r => !partial.includes(dayOf(r.t))).map(r => (r.exchange || national ? r : { ...r, exchange: heldFlows.get(r.t) ?? null }));
     if (!hourly.length) throw new Error('no complete hour');
     return { dataTo: hourly.at(-1)!.t };
   });
@@ -109,10 +111,12 @@ if (wants('daily')) {
     const years = await Promise.all([5, 4, 3, 2, 1, 0].map(k => read(`ear_subsistema_di/EAR_DIARIO_SUBSISTEMA_${y - k}`, earColumns)));
     const file = reservoirsFile(
       years.flatMap(r => r ?? []),
-      await readYear('ena_subsistema_di/ENA_DIARIO_SUBSISTEMA', ['id_subsistema', 'ena_data', 'ena_bruta_regiao_mwmed', 'ena_bruta_regiao_percentualmlt'], now, 1),
-      await readYear('ear_reservatorio_di/EAR_DIARIO_RESERVATORIOS', ['nom_reservatorio', 'nom_bacia', 'id_subsistema', 'ear_data', 'ear_maxima_total_mwmes'], now, 1),
-      await readYear('dados_hidrologicos_di/DADOS_HIDROLOGICOS_RES', ['nom_reservatorio', 'din_instante', 'val_volumeutilcon'], now, 1),
+      await readYear('ena_subsistema_di/ENA_DIARIO_SUBSISTEMA', ['id_subsistema', 'ena_data', 'ena_bruta_regiao_mwmed', 'ena_bruta_regiao_percentualmlt'], now, 10),
+      await readYear('ear_reservatorio_di/EAR_DIARIO_RESERVATORIOS', ['nom_reservatorio', 'nom_bacia', 'id_subsistema', 'ear_data', 'ear_maxima_total_mwmes'], now, 10),
+      await readYear('dados_hidrologicos_di/DADOS_HIDROLOGICOS_RES', ['nom_reservatorio', 'din_instante', 'val_volumeutilcon'], now, 10),
     );
+    // Early in January the new files hold only blanks. The file already published is better than one without dates.
+    if (!file.inflowTo || !file.listTo) throw new Error(`no filled day of ${file.inflowTo ? 'volumes' : 'inflow'}`);
     await save('reservoirs', file);
     return { dataTo: file.dataTo };
   });

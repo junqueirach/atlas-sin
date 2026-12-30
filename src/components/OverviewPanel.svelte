@@ -60,7 +60,7 @@
         {/each}
       </ul>
     {:else}
-      <p class="gap">{t('status.noData')}. {t('status.flowsDropped')}</p>
+      <p class="gap">{t('status.noData')}. {t(app.whyNoFlows)}</p>
     {/if}
     {#if abroad}
       <h2>{t('flow.international')}</h2>
@@ -84,5 +84,5 @@
   {:else if app.source === 'loading' && !app.latest}
     <div class="wait" aria-hidden="true"><i></i><i></i><i></i></div>
   {:else}
-    <p class="gap"><strong>{t('status.noData')}.</strong> {app.partialDay ? t('status.dayIncomplete') : app.discarded ? t('status.discarded') : app.latest ? t('status.noReading') : t('status.sourceDown')}</p>
+    <p class="gap"><strong>{t('status.noData')}.</strong> {t(app.latest ? app.why : 'status.sourceDown')}</p>
   {/if}

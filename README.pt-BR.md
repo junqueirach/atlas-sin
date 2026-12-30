@@ -34,9 +34,9 @@ Sem instalar nada, sem cadastro, sem cookies e sem rastreadores. Em português, 
 
 - **Clique em uma região** do mapa para ver os números dela.
 - **Ligue e desligue camadas** em Usinas e rede: cada tensão, cada tipo de usina e as subestações.
-- **Aperte o play** na linha do tempo para rever os últimos sete dias.
-- **Copiar link** compartilha exatamente o que está na tela: aba, região e horário.
-- **Baixar**, abaixo de cada gráfico, salva os números em tabela (CSV) ou o gráfico em imagem.
+- **Aperte o play** na linha do tempo (Visão geral e Intercâmbios) para rever os últimos sete dias.
+- **Copiar link** compartilha a vista: aba, região, horário e as camadas ou o evento escolhidos.
+- **Baixar**, abaixo da maioria dos gráficos, salva os números em tabela (CSV) ou o gráfico em imagem.
 - **Os pontos de interrogação** explicam os termos: EAR, ENA, PLD, CMO.
 - **Tema escuro** e idioma ficam no canto superior direito.
 
@@ -50,7 +50,7 @@ Sem instalar nada, sem cadastro, sem cookies e sem rastreadores. Em português, 
 | Custo marginal (CMO) | ONS | até o dia de hoje |
 | Subestações, linhas e usinas em serviço | ONS | um dia |
 | Interrupções de carga | ONS | de um a alguns dias depois do evento |
-| Preço à vista (PLD) | CCEE | atualizado à mão; a página avisa quando está antigo |
+| Preço de curto prazo (PLD) | CCEE | atualizado à mão; a página avisa quando está antigo |
 | Localização das térmicas e nucleares | EPE | muda raramente |
 
 Cada painel mostra o horário dos seus próprios dados. Quando falta alguma coisa, a página diz "sem dados" e o motivo. Ela nunca preenche a falha com um palpite. O ONS revisa dados passados, e os números podem mudar.
@@ -75,7 +75,7 @@ O site abre em http://localhost:5173. Deixe a janela aberta durante o uso. No Ch
 |---|---|
 | "Node.js was not found" | Instale pelo [nodejs.org](https://nodejs.org) e inicie de novo |
 | "Another program is using port 5173" | Feche esse programa ou uma janela anterior deste |
-| "Some data files are missing" | A conexão caiu. Tecle Enter para baixar só o que falta |
+| "Some data files are missing" | A conexão caiu, ou a nova versão precisa de mais arquivos. Tecle Enter para baixar só o que falta |
 | "Dados atrasados" na página | A leitura ao vivo do ONS está atrasada. A página tenta de novo sozinha |
 
 Não resolveu? [Relate o problema](https://github.com/junqueirach/atlas-sin/issues) com o texto que aparece na janela.
@@ -102,6 +102,6 @@ O código está sob a [licença MIT](LICENSE): use, modifique e mantenha o créd
 | [Webmap da EPE](https://gisepeprd2.epe.gov.br/WebMapEPE/) | apenas de referência; a EPE confirmou a reutilização ao autor (dezembro de 2026) |
 | [Natural Earth](https://www.naturalearthdata.com/) | domínio público |
 
-A fonte tipográfica, Source Sans 3, está sob a SIL Open Font Licence.
+A fonte tipográfica, Source Sans 3, está sob a SIL Open Font License.
 
 Projeto independente, sem vínculo com ONS, CCEE, ANEEL ou EPE.

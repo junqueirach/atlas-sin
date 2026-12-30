@@ -40,7 +40,7 @@
       <table><thead><tr><th scope="col">{t('out.company')}</th><th scope="col">{t('out.lost')}</th><th scope="col">{t('out.mean')}</th></tr></thead>
         <tbody>{#each own as r, i (i)}<tr><td>{r[2]}, {r[0]}</td><td>{powerText(r[3])}</td><td>{r[4] === null ? t('status.noData') : t('out.minutes', { value: whole(r[4]) })}</td></tr>{/each}</tbody></table>
     </details>
-  {:else}<p class="gap">{t('out.none')}</p>{/if}
+  {:else}<p class="gap">{t(outages.gone ? 'out.gone' : outages.elsewhere ? 'out.elsewhere' : 'out.none')}</p>{/if}
 
   <h2>{t('out.list')}</h2>
   <div class="choice" role="group" aria-label={t('out.list')}>
@@ -59,12 +59,13 @@
   <div class="years" role="group" aria-label={t('out.years')}>
     {#each years as y (y.y)}<button aria-pressed={year === y.y} aria-label={`${y.y}: ${energyText(y.mwh)}, ${t('out.count', { value: whole(y.n) })}`} title={`${y.y}: ${energyText(y.mwh)}, ${t('out.count', { value: whole(y.n) })}`} onclick={() => list(year === y.y ? 'largest' : y.y)}><span style:height={`${(88 * y.mwh) / top}px`}></span><em>{String(y.y).slice(2)}</em></button>{/each}
   </div>
-  <p class="time">{t('chart.peak', { value: energyText(top) })}. {t('out.partial', { date: fmtDay(Date.parse(f.dataTo)) })}</p>
+  <p class="time">{t('out.peak', { value: energyText(top) })}. {t('out.partial', { date: fmtDay(Date.parse(f.dataTo)) })}</p>
 
   <div class="notes">
     <p>{t('out.noEquipment')}</p>
     <p>{t('out.scope')}</p>
     <p>{t('out.sums')}</p>
+    {#if f.unknown}<p>{t('out.unknown', { value: whole(f.unknown) })}</p>{/if}
     <p>{t('out.listed', { value: whole(f.least) })}</p>
     <p>{t('status.dataTo', { date: fmtDayTime(Date.parse(f.dataTo)) })}. {t('about.attribution', { source: 'ONS (CC BY 4.0)' })}</p>
   </div>

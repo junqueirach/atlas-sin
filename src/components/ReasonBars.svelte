@@ -6,6 +6,7 @@
   import { t } from '../lib/i18n.ts';
 
   let { label, rows, when, ticks, mark = null, height = 110, save }: { label: string; rows: { d: string; cut: Cut }[]; when: (d: string) => string; ticks: { i: number; label: string }[]; mark?: { i: number; label: string } | null; height?: number; save?: { title: string; source: string } } = $props();
+  const rate = (c: Cut) => { const s = cutShare(c); return s === null ? t('status.noData') : share(s); };
   let svg = $state<SVGSVGElement>();
   let width = $state(0);
   const used = $derived(REASONS.filter(r => rows.some(x => x.cut.by[r] > 0)));
@@ -16,11 +17,11 @@
   const index = $derived(Math.min(rows.length - 1, at ?? rows.length - 1));
   const row = $derived(rows[index]);
   const parts = (c: Cut) => { let y = height; return REASONS.flatMap(r => { const h = (c.by[r] / peak) * (height - 6); if (h <= 0) return []; y -= h; return [{ r, y, h }]; }); };
-  const spoken = $derived(row ? `${when(row.d)}: ${energyText(row.cut.lost)}, ${share(cutShare(row.cut) ?? 0)}` : '');
+  const spoken = $derived(row ? `${when(row.d)}: ${energyText(row.cut.lost)}, ${rate(row.cut)}` : '');
   const move = (e: PointerEvent) => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); at = Math.max(0, Math.min(rows.length - 1, Math.floor((e.clientX - b.left) / step))); };
 </script>
 
-<div class="read" aria-hidden="true">{#if row}<span>{when(row.d)}</span> <b>{energyText(row.cut.lost)}</b> <span>{share(cutShare(row.cut) ?? 0)}</span>{/if}<span class="peak">{t('chart.peak', { value: energyText(peak) })}</span></div>
+<div class="read" aria-hidden="true">{#if row}<span>{when(row.d)}</span> <b>{energyText(row.cut.lost)}</b> <span>{rate(row.cut)}</span>{/if}<span class="peak">{t('chart.peak', { value: energyText(peak) })}</span></div>
 <div class="plot" bind:clientWidth={width} style:height={`${height + 18}px`}>
   <svg bind:this={svg} {width} height={height + 18} aria-hidden="true">
     <line x1="0" x2={width} y1={height} y2={height} />

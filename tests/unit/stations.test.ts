@@ -38,6 +38,11 @@ describe('interruptions', () => {
     expect(f.events.map(e => e.id)).toEqual(['3/2026', '1/2009']);
     expect(f.years.map(y => [y.y, y.n.BR])).toEqual([[2009, 1], [2010, 1], [2026, 1]]);
   });
+  it('a record with a time or energy below zero is unknown, not negative', () => {
+    const g = outagesOf([{ ...row('1/2019', '2019-11-01T10:00:00Z', 'S', 'RS', 120, -64182), val_energianaosuprida_mwh: -7487 }, row('2/2019', '2019-11-02T10:00:00Z', 'S', 'RS', 200)], 0);
+    expect([g.years[0]!.mwh.S, g.years[0]!.n.S, g.unknown]).toEqual([100, 2, 1]);
+    expect(lossOf(g.events[1]!, 'S')).toMatchObject({ mw: 120, mwh: null, min: null });
+  });
   it('adds up MW by state, never the times', () => {
     expect(lossOf(f.events[1]!, 'BR')).toEqual({ mw: 150, mwh: 75, states: [{ uf: 'SP', mw: 100 }, { uf: 'BA', mw: 50 }], min: [3, 200] });
     expect(lossOf(f.events[1]!, 'NE').mw).toBe(50);

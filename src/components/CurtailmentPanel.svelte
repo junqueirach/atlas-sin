@@ -36,6 +36,7 @@
   const ranking = $derived((f?.ranking.groups ?? []).filter(g => (app.area === 'BR' || g.region === app.area) && (plant === 'all' || g.p === plant)));
   const heat = $derived(files.hours.value ? cutHours(files.hours.value.rows, app.area, plant) : []);
   const daytime = $derived(daytimeShare(heat.find(h => h.d === month)?.mw ?? []));
+  const rate = (c: { lost: number; gen: number }) => { const s = cutShare(c); return s === null ? t('status.noData') : share(s); };
   const options: (Plant | 'all')[] = ['all', 'wind', 'solar'];
   const save = (what: string) => ({ title: `${t('curt.notGenerated')}, ${what}, ${t(`region.${app.area}`)}, ${t(plant === 'all' ? 'curt.all' : `source.${plant}`)}`, source: `ONS, GNRa (CC BY 4.0), ${f?.dataTo.slice(0, 10)}` });
   const unfinished = (d: string) => d === f!.dataTo.slice(0, 7) && !coversMonth(f!.dataTo, d);
@@ -43,7 +44,7 @@
 
 {#if f}
   <div class="choice" role="group" aria-label={t('metric.bySource')}>
-    {#each options as o (o)}<button aria-pressed={plant === o} onclick={() => (app.plant = o)}>{t(o === 'all' ? 'curt.all' : `source.${o}`)}</button>{/each}
+    {#each options as o (o)}<button aria-pressed={plant === o} onclick={() => app.showCut(o)}>{t(o === 'all' ? 'curt.all' : `source.${o}`)}</button>{/each}
   </div>
   <p class="time">{t('curt.month', { month: fmtMonthYear(dateMs(month)) })}</p>
   {#if head.gen + head.lost > 0}
@@ -65,23 +66,27 @@
     <HeatMap label={t('chart.read', { label: t('curt.hours') })} rows={heat} save={save(t('curt.hours'))} />
   {/if}
 
+  {#if days.length}
   <h2>{t('curt.daily')}</h2>
   <p class="time">{t('status.dataTo', { date: fmtDay(Date.parse(f.dataTo)) })}</p>
   <ReasonBars label={t('chart.read', { label: t('curt.daily') })} rows={days} when={d => fmtDay(dateMs(d))} ticks={days.flatMap((d, i) => (i % 15 === 0 && i < 55 ? [{ i, label: fmtDayShort(dateMs(d.d)) }] : []))} save={save(t('curt.daily'))} />
 
+  {/if}
+  {#if months.length}
   <h2>{t('curt.monthly')}</h2>
   <ReasonBars label={t('chart.read', { label: t('curt.monthly') })} rows={months} when={d => fmtMonthYear(dateMs(d)) + (unfinished(d) ? ` (${t('curt.partial')})` : '')} mark={joined > 0 ? { i: joined, label: t('curt.solarFrom') } : null} ticks={months.flatMap((m, i) => (m.d.endsWith('-01') ? [{ i, label: m.d.slice(0, 4) }] : []))} save={save(t('curt.monthly'))} />
 
   <h2>{t('curt.yearly')}</h2>
   <ul class="meters">
-    {#each years as y (y.d)}<li><span>{y.d} <em>{share(cutShare(y.cut) ?? 0)}{#if y.span}, {y.span}{/if}{#if y.windOnly}, {t('curt.windOnly')}{:else if y.mixed}, {t('curt.solarPart')}{/if}</em></span><span class="mw">{energyText(y.cut.lost)}</span><span class="track"><span class="bar" style:background="var(--ink-2)" style:width={`${(y.cut.lost / topYear) * 100}%`}></span></span></li>{/each}
+    {#each years as y (y.d)}<li><span>{y.d} <em>{rate(y.cut)}{#if y.span}, {y.span}{/if}{#if y.windOnly}, {t('curt.windOnly')}{:else if y.mixed}, {t('curt.solarPart')}{/if}</em></span><span class="mw">{energyText(y.cut.lost)}</span><span class="track"><span class="bar" style:background="var(--ink-2)" style:width={`${(y.cut.lost / topYear) * 100}%`}></span></span></li>{/each}
   </ul>
+  {/if}
 
   {#if app.area === 'BR'}
     <h2>{t('curt.byRegion')}</h2>
     <p class="time">{fmtMonthYear(dateMs(month))}</p>
     <ul class="meters">
-      {#each byRegion as x (x.r)}<li><span>{t(`region.${x.r}`)} <em>{share(cutShare(x.cut) ?? 0)}</em></span><span class="mw">{energyText(x.cut.lost)}</span><span class="track"><span class="bar" style:background="var(--ink-2)" style:width={`${(x.cut.lost / top) * 100}%`}></span></span></li>{/each}
+      {#each byRegion as x (x.r)}<li><span>{t(`region.${x.r}`)} <em>{rate(x.cut)}</em></span><span class="mw">{energyText(x.cut.lost)}</span><span class="track"><span class="bar" style:background="var(--ink-2)" style:width={`${(x.cut.lost / top) * 100}%`}></span></span></li>{/each}
     </ul>
   {/if}
 
@@ -89,7 +94,7 @@
   <p class="time">{fmtMonthYear(dateMs(month))}</p>
   {#if ranking.length}
     <ol>
-      {#each ranking as g (g.name + g.p)}<li><span>{g.name} <em>{g.state}, {t(`source.${g.p}`)}</em></span><span class="mw">{energyText(g.lost)}<small>{share(cutShare(g) ?? 0)}</small></span></li>{/each}
+      {#each ranking as g (g.name + g.p)}<li><span>{g.name} <em>{g.state}, {t(`source.${g.p}`)}</em></span><span class="mw">{energyText(g.lost)}<small>{rate(g)}</small></span></li>{/each}
     </ol>
   {:else}<p class="time">{t('status.noData')}</p>{/if}
   <div class="notes">

@@ -41,7 +41,7 @@
     oninput={e => (at = { m: Number(e.currentTarget.value), h: sel.h })} onkeydown={key} onpointermove={point} onpointerdown={point} onpointerleave={() => (at = null)} onblur={() => (at = null)} />
 </div>
 <div class="scale" aria-hidden="true"><span>0</span><i></i><span>{powerText(top)}</span></div>
-{#if save}{const s = $derived(save)}<div class="tool"><Save {svg} table={() => ({ title: s.title, source: s.source, note: `${t("chart.peak", { value: powerText(top) })}. ${t("curt.hoursNote")}`, head: [t('save.time'), ...Array.from({ length: 24 }, (_, h) => `${hour(h)} (MW)`)], rows: rows.map(r => [r.d, ...r.mw.map(Math.round)]) })} /></div>{/if}
+{#if save}{const s = $derived(save)}<div class="tool"><Save {svg} table={() => ({ title: s.title, source: s.source, note: `${t("out.peak", { value: powerText(top) })}. ${t("curt.hoursNote")}`, head: [t('save.time'), ...Array.from({ length: 24 }, (_, h) => `${hour(h)} (MW)`)], rows: rows.map(r => [r.d, ...r.mw.map(Math.round)]) })} /></div>{/if}
 
 <style>
   .read { font-size: 13px; color: var(--ink-2); display: flex; gap: 8px; margin-bottom: 4px; }

@@ -1,6 +1,6 @@
 # Product
 
-One full-screen page with a map, seven tabs, a side panel and a timeline. The tab, region, time and language are held in the URL, so any view can be shared.
+One full-screen page with a map, seven tabs, a side panel and a timeline. The tab, region, time and language are held in the URL, so a view can be shared.
 
 Languages: `/pt/`, `/en/`, `/es/`. The root redirects by browser language and falls back to Portuguese. Each page has its own title, description and `hreflang` links. Switching language keeps the current view.
 
@@ -18,7 +18,7 @@ The question it answers: *what is powering Brazil right now, and where is it goi
 - Plan for today (ONS, DESSEM) with the demand read so far. Only demand is compared: the plan's "renewable" also holds biomass and small hydro.
 - Is this unusual? Each figure against the same hour of the day over the past year.
 - Evening ramp: demand minus wind and solar for the last complete day, and its average rise by month. From the hourly file only.
-- Every tab carries one "what changed" sentence. Both sides of a comparison come from the same source.
+- Every tab except Plants and Blackouts carries one "what changed" sentence. Both sides of a comparison come from the same source.
 
 ## Reservoirs (the signature view)
 
@@ -69,7 +69,7 @@ A live warning (a sudden drop in national load) was left for later: it needs tes
 
 ## Downloads
 
-Every chart can be saved as a table (CSV) or a picture (PNG), with source and period inside. In Portuguese and Spanish the table uses a semicolon and a decimal comma, as spreadsheets there expect.
+Every chart except the yearly blackout bars can be saved as a table (CSV) or a picture (PNG), with source and period inside. In Portuguese and Spanish the table uses a semicolon and a decimal comma, as spreadsheets there expect.
 
 ## About (dialog)
 
@@ -77,7 +77,7 @@ Sources with links and licences, what each term means, known limits, last update
 
 ## Out of scope for this version
 
-Individual plant map, transmission line geometry, forecasts, user accounts, tariffs. Keep the data layer open to a plant layer, which comes next.
+Forecasts, user accounts, tariffs, real line routes, live data per substation.
 
 ## Acceptance list
 

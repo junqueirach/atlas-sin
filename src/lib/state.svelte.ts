@@ -65,6 +65,9 @@ class AppState {
   discarded = $derived(!this.shown && this.drops.some(d => d.what === 'reading' && slotOf(d.t) === this.cursor));
   /** The slot falls on a day whose hourly file is incomplete. */
   partialDay = $derived(!this.shown && this.cursor !== null && this.drops.some(d => d.what === 'day' && this.cursor! >= slotOf(d.t) && this.cursor! < slotOf(d.t) + 48));
+  /** Why the half hour shown has no reading. */
+  why = $derived<'status.outside' | 'status.dayIncomplete' | 'status.discarded' | 'status.noReading'>(this.cursor !== null && this.cursor < this.grid.start ? 'status.outside' : this.partialDay ? 'status.dayIncomplete' : this.discarded ? 'status.discarded' : 'status.noReading');
+  whyNoFlows = $derived<'status.flowsDropped' | 'status.flowsMissing'>(this.shown && this.drops.some(d => d.what === 'exchange' && d.t === this.shown!.t) ? 'status.flowsDropped' : 'status.flowsMissing');
   /** A week holding hourly rows shows the hourly file's categories throughout, so that nothing seems to jump. */
   merged = $derived(this.latest?.kind === 'hourly' || this.cursor !== null && this.grid.rows.some(r => r?.kind === 'hourly'));
   /** Tabs whose map follows the replay. */
@@ -82,7 +85,7 @@ class AppState {
     setInterval(() => { this.now = Date.now(); if (!document.hidden) void this.#poll(); }, POLL_MS);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.pause();
-      else { this.now = Date.now(); void this.#poll(); }
+      else { this.now = Date.now(); void this.#poll(); if (Date.now() - this.#archiveAt > 30 * 60e3) void this.#loadArchive(); }
     });
     addEventListener('online', () => { this.online = true; void this.#poll(); });
     addEventListener('offline', () => { this.online = false; });
@@ -90,13 +93,18 @@ class AppState {
   }
 
   async #begin(): Promise<void> {
-    const archive = new Remote<ArchiveFile>('archive');
-    await Promise.all([
-      archive.load().then(a => { if (a) { this.#add(a.readings); this.drops = [...a.drops, ...this.drops]; } }),
-      this.#poll(),
-    ]);
+    await Promise.all([this.#loadArchive(), this.#poll()]);
     if (!this.readings.length) await this.#loadSample();
   }
+
+  #archiveAt = 0;
+  async #loadArchive(): Promise<void> {
+    this.#archiveAt = Date.now();
+    const a = await new Remote<ArchiveFile>('archive').load();
+    if (a) { this.#add(a.readings); this.#addDrops(a.drops); }
+  }
+  /** The feed repeats a bad reading until the next one: it counts once. */
+  #addDrops(more: Drop[]): void { this.drops = [...new Map([...this.drops, ...more].map(d => [d.t + d.what, d])).values()]; }
 
   /** Joins readings by time. A live reading wins over an hourly one that starts at the same moment. */
   #add(more: Reading[]): void {
@@ -131,7 +139,7 @@ class AppState {
       const { reading, drop } = clean(parseLive(await res.json()), this.sample ? undefined : this.latest?.t);
       if (drop) {
         console.warn(`${drop.what} discarded at ${drop.t}: ${drop.why}`);
-        this.drops = [...this.drops, drop];
+        this.#addDrops([drop]);
       }
       this.source = 'ok';
       if (!reading) return;
@@ -204,12 +212,14 @@ class AppState {
   chooseOutage(id: string | null): void { this.outage = id; this.writeUrl(); }
   listOutages(what: 'latest' | 'largest' | number): void { this.outages = what; this.outage = null; this.writeUrl(); }
   showLine(c: LineClass): void { this.lines = VOLTAGES.filter(v => (v === c) !== this.lines.includes(v)); this.writeUrl(); }
+  showCut(what: Plant | 'all'): void { this.plant = what; this.writeUrl(); }
   showPlants(what: 'size' | 'lost'): void { this.plants = what; this.writeUrl(); }
 
   query(): string {
     const q = new URLSearchParams();
     if (this.tab !== 'overview') q.set('tab', this.tab);
     if (this.area !== 'BR') q.set('region', this.area);
+    if (this.tab === 'curtailment' && this.plant !== 'all') q.set('source', this.plant);
     if (this.tab === 'plants') { if (this.plants === 'lost') q.set('show', 'lost'); if (this.pick) q.set('plant', this.pick); if (this.lines.join() !== AT_FIRST.join()) q.set('lines', this.lines.join('.') || 'none'); if (this.types.length < TYPES.length) q.set('types', this.types.join('.') || 'none'); if (this.stations) q.set('station', this.station ?? 'all'); }
     if (this.tab === 'outages') { if (this.outages !== 'largest') q.set('list', String(this.outages)); if (this.outage) q.set('event', this.outage); }
     if (this.cursor !== null) q.set('t', new Date(slotTime(this.cursor)).toISOString().slice(0, 16) + 'Z');
@@ -228,7 +238,9 @@ class AppState {
     // `circles=off` is in links shared from 0.1.1.
     const types = q.get('circles') === 'off' ? [] : q.get('types')?.split('.');
     this.types = types ? TYPES.filter(k => types.includes(k)) : TYPES;
-    this.pick = this.types.length ? q.get('plant') : null;
+    this.pick = q.get('plant');
+    const source = q.get('source');
+    this.plant = source === 'wind' || source === 'solar' ? source : 'all';
     const station = q.get('station');
     this.stations = station !== null;
     this.station = station === 'all' ? null : station;

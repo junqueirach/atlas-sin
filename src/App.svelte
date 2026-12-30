@@ -78,7 +78,7 @@
 </div>
 
 <style>
-  .page { display: grid; grid-template-rows: auto 1fr auto; height: 100dvh; }
+  .page { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr); height: 100dvh; }
   .skip { position: absolute; left: -999px; z-index: 5; background: var(--paper); padding: 8px 14px; }
   .skip:focus { left: 8px; top: 8px; }
   .top { display: flex; align-items: center; gap: 24px; padding: 0 20px; min-height: 58px; background: var(--paper); border-bottom: 1px solid var(--line); }
@@ -86,6 +86,7 @@
   .brand span { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
   .tabs { display: flex; flex: 1; align-self: stretch; gap: 2px; min-width: 0; }
   .tabs button { border: 0; background: none; padding: 0 13px; border-bottom: 3px solid transparent; border-top: 3px solid transparent; white-space: nowrap; }
+  @media (max-width: 1500px) { .tabs button { padding: 0 8px; } .top { gap: 16px; } }
   .tabs button[aria-current] { border-bottom-color: var(--ink); font-weight: 650; }
   .tools { display: flex; align-items: center; gap: 8px; }
   .tools button { border: 0; background: none; min-height: 40px; padding: 0 8px; white-space: nowrap; }
@@ -100,7 +101,7 @@
   .stage { grid-row: 1; grid-column: 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .map-area { flex: 1; min-height: 0; }
   .notice p { margin: 0; padding: 7px 20px; font-size: 14px; background: var(--paper); border-bottom: 1px solid var(--line); border-left: 4px solid var(--warn); }
-  @media (max-width: 1180px) and (min-width: 761px) { .brand span { display: none; } .top { gap: 12px; } .tabs { overflow-x: auto; } }
+  @media (max-width: 1320px) and (min-width: 761px) { .brand span { display: none; } .top { gap: 12px; } .tabs { overflow-x: auto; scrollbar-width: thin; } }
   @media (max-width: 760px) {
     .page { display: block; height: auto; }
     .top { flex-wrap: wrap; gap: 0 12px; padding: 6px 0 0; }

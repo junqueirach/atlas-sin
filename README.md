@@ -34,9 +34,9 @@ Nothing to install, no account, no cookies, no trackers. In Portuguese, English 
 
 - **Click a region** on the map to see its own figures.
 - **Switch layers** in Plants and grid: each voltage, each type of plant, and the substations.
-- **Press play** on the timeline to watch the last seven days.
-- **Copy link** shares exactly what you see: tab, region and time.
-- **Download**, under each chart, saves the figures as a table (CSV) or the chart as an image.
+- **Press play** on the timeline (Overview and Exchanges) to watch the last seven days.
+- **Copy link** shares the view: tab, region, time, and the layers or event chosen.
+- **Download**, under most charts, saves the figures as a table (CSV) or the chart as an image.
 - **The question marks** explain the terms: EAR, ENA, PLD, CMO.
 - **Dark theme** and language are at the top right.
 
@@ -75,7 +75,7 @@ The site opens at http://localhost:5173. Keep the window open while you use it. 
 |---|---|
 | "Node.js was not found" | Install it from [nodejs.org](https://nodejs.org), then start again |
 | "Another program is using port 5173" | Close that program, or an older window of this one |
-| "Some data files are missing" | The connection dropped. Press Enter to fetch only what is missing |
+| "Some data files are missing" | The connection dropped, or a new version needs more files. Press Enter to fetch only what is missing |
 | "Data delayed" on the page | ONS's live feed is late. The page tries again by itself |
 
 Still stuck? [Report the problem](https://github.com/junqueirach/atlas-sin/issues) with the text shown in the window.
@@ -102,6 +102,6 @@ The code is under the [MIT licence](LICENSE): use it, change it, keep the credit
 | [EPE Webmap](https://gisepeprd2.epe.gov.br/WebMapEPE/) | for reference only; EPE confirmed the reuse to the author (December 2026) |
 | [Natural Earth](https://www.naturalearthdata.com/) | public domain |
 
-The font, Source Sans 3, is under the SIL Open Font Licence.
+The font, Source Sans 3, is under the SIL Open Font License.
 
 Independent project, not affiliated with ONS, CCEE, ANEEL or EPE.

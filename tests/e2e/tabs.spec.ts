@@ -68,6 +68,8 @@ for (const lang of ['pt', 'en', 'es'] as const) {
     page.on('pageerror', e => errors.push(e.message));
     await serve(page);
     await page.goto(`/${lang}/`);
+    // The header holds seven tabs: no width may push the page sideways.
+    for (const width of [1440, 1280, 1100, 800]) { await page.setViewportSize({ width, height: 900 }); await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: `${width}` }).toBe(width); }
     for (const [i, tab] of (['reservoirs', 'exchanges', 'market', 'curtailment'] as const).entries()) {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.locator('.tabs button').nth(i + 1).click();
@@ -169,9 +171,9 @@ test('plants: each type has a switch, thermal ones by fuel', async ({ page }) =>
   await page.goto('/en/?tab=plants');
   const dots = page.locator('.layer circle'), box = (name: string | RegExp) => page.getByRole('checkbox', { name });
   await expect(dots).toHaveCount(4);
-  await box(/^Gas/).uncheck(); await expect(dots).toHaveCount(3);
+  await box(/^Natural gas/).uncheck(); await expect(dots).toHaveCount(3);
   await expect(page).toHaveURL(/types=hydro\.wind\.solar\./);
-  await page.reload(); await expect(box(/^Gas/)).not.toBeChecked(); await expect(dots).toHaveCount(3);
+  await page.reload(); await expect(box(/^Natural gas/)).not.toBeChecked(); await expect(dots).toHaveCount(3);
   await box('All power plants').check(); await expect(dots).toHaveCount(4);
   // Links from 0.1.1 still work.
   await page.goto('/en/?tab=plants&circles=off'); await expect(box(/^Hydro/)).not.toBeChecked(); await expect(dots).toHaveCount(0);
@@ -205,6 +207,41 @@ test('blackouts: states turn red for the event chosen, with its own date', async
   await expect(page).toHaveURL(/event=5%2F2023/); await page.reload(); await expect(red).toHaveCount(2);
   await panel.getByRole('button', { name: /^2009:/ }).click(); await expect(map).toContainText('10 Nov 2009');
   await expect(panel).toContainText('not the substation or line that failed');
+});
+
+test('blackouts: a link never shows another event, and says when a region was spared', async ({ page }) => {
+  await serve(page);
+  const panel = page.locator('#panel'), red = page.locator('[data-out]');
+  await page.goto('/en/?tab=outages&event=GONE-1'); await expect(panel).toContainText('no longer in the list'); await expect(red).toHaveCount(0);
+  await page.goto('/en/?tab=outages&event=5/2023&region=S'); await expect(panel).toContainText('did not reach the region chosen'); await expect(red).toHaveCount(0);
+  await page.goto('/en/?tab=outages&event=5/2023&region=NE'); await expect(red).toHaveCount(1); await expect(panel).toContainText(/2\.4\sGW/);
+});
+
+test('curtailment: no data is not zero, and the link keeps the source', async ({ page }) => {
+  await serve(page);
+  await page.goto('/en/?tab=curtailment&region=N&source=solar');
+  const panel = page.locator('#panel');
+  await expect(panel.getByRole('button', { name: /^Solar/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel).toContainText('No data'); await expect(panel).not.toContainText(/\b0%|\b0\sMWh/);
+  await panel.getByRole('button', { name: 'Wind', exact: true }).click(); await expect(page).toHaveURL(/source=wind/);
+});
+
+test('two discarded readings in one half hour leave the page whole', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  const at = (min: number) => localIso(midnight - 26 * 3600e3 + min * 60e3);
+  const region = { gen: { hydro: 1000, wind: 100, solarAll: 100, thermalAll: 100 }, total: 1300, load: 1300 };
+  const readings = Array.from({ length: 24 }, (_, h) => ({ t: localIso(midnight - (30 - h) * 3600e3), kind: 'hourly', regions: { N: region, NE: region, SE: region, S: region }, exchange: null }));
+  await serve(page, { ...DATA, archive: { readings, drops: [{ t: at(1), what: 'reading', why: 'x' }, { t: at(5), what: 'exchange', why: 'x' }] } } as never);
+  await page.goto('/en/'); await expect(page.locator('.timeline .hole')).toHaveCount(1); await expect(page.locator('#panel')).toContainText('ONS has not yet given the exchanges');
+  expect(errors).toEqual([]);
+  await page.goto(`/en/?t=${new Date(midnight - 9.5 * 86400e3).toISOString()}`); await expect(page.locator('#panel')).toContainText('outside the last seven days');
+});
+
+test('plants: any plant is found by name', async ({ page }) => {
+  await serve(page);
+  await page.goto('/en/?tab=plants&types=none');
+  await page.getByLabel('Find a power plant').fill('aracas'); await page.getByRole('button', { name: /Araçás/ }).first().click();
+  await expect(page.locator('#panel .card')).toContainText('168'); await expect(page.locator('.layer circle.ring')).toHaveCount(1);
 });
 
 test('plants: the map zooms, moves, and does not take a drag for a click', async ({ page }) => {

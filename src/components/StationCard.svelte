@@ -5,6 +5,7 @@
   import { files } from '../lib/remote.svelte.ts';
   import { app } from '../lib/state.svelte.ts';
   import { colourOf, typeOf } from '../lib/types.ts';
+  import NoFile from './NoFile.svelte';
 
   const s = $derived(files.stations.value?.stations.find(x => x.id === app.station) ?? null);
   const none = $derived(t('st.notListed'));
@@ -34,7 +35,7 @@
     <p class="gap">{t('st.live')}</p>
     <span class="time">{t('status.dataTo', { date: fmtDay(dateMs(files.stations.value!.dataTo)) })}. {t('about.attribution', { source: 'ONS (CC BY 4.0)' })}</span>
   </div>
-{:else if files.stations.state === 'ok'}<p class="time">{t('st.none')}</p>{:else}<p class="time">{t('status.loading')}</p>{/if}
+{:else if files.stations.state === 'ok'}<p class="time">{t('st.none')}</p>{:else}<NoFile file={files.stations} />{/if}
 
 <style>
   .card { display: grid; gap: 2px; border-left: 3px solid var(--ink-3); padding: 2px 0 2px 10px; }

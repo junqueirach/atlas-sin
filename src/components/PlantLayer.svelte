@@ -17,7 +17,7 @@
   const text = (p: Plant) => (lost ? energyText(p.lost ?? 0) : powerText(p.mw));
   // Area follows the value. One scale for the whole country, so that a region looks the same when chosen.
   const top = $derived(Math.max(1, ...(f?.plants ?? []).map(value)));
-  const dots = $derived((f?.plants ?? []).filter(p => app.types.includes(typeOf(p)) && value(p) > 0).map(p => ({ p, ...xy(p.at), r: Math.max((small ? 1.2 : 1.6) * Math.sqrt(zoom), Math.sqrt(value(p) / top) * (lost ? 40 : 30) * scale * Math.sqrt(zoom)), dim: app.area !== 'BR' && p.region !== app.area })).filter(d => zoom === 1 || (d.x > -60 && d.x < width + 60 && d.y > -60 && d.y < height + 60)).sort((a, b) => b.r - a.r));
+  const dots = $derived((f?.plants ?? []).filter(p => (p.id === app.pick || app.types.includes(typeOf(p))) && value(p) > 0).map(p => ({ p, ...xy(p.at), r: Math.max((small ? 1.2 : 1.6) * Math.sqrt(zoom), Math.sqrt(value(p) / top) * (lost ? 40 : 30) * scale * Math.sqrt(zoom)), dim: app.area !== 'BR' && p.region !== app.area })).filter(d => zoom === 1 || (d.x > -60 && d.x < width + 60 && d.y > -60 && d.y < height + 60)).sort((a, b) => b.r - a.r));
   /** Names for the largest, where they fit. */
   const names = $derived.by(() => {
     const out: { p: Plant; x: number; y: number; w: number }[] = [];

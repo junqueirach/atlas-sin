@@ -30,10 +30,10 @@ export function monthly(days: CutRow[]): CutRow[] {
   return [...out.values()];
 }
 
-/** Groups by the first `length` characters of the date: 10 for days, 7 for months, 4 for years. */
+/** Groups by the first `length` characters of the date: 10 for days, 7 for months, 4 for years. A period without a row for this choice is left out: no data is not zero. */
 export function cutsBy(days: CutRow[], length: 4 | 7 | 10, area: Area, plant: Plant | 'all'): { d: string; cut: Cut }[] {
   const groups = new Map<string, CutRow[]>();
-  for (const d of days) { const k = d.d.slice(0, length); const g = groups.get(k); if (g) g.push(d); else groups.set(k, [d]); }
+  for (const d of days) { if ((area !== 'BR' && d.r !== area) || (plant !== 'all' && d.p !== plant)) continue; const k = d.d.slice(0, length); const g = groups.get(k); if (g) g.push(d); else groups.set(k, [d]); }
   return [...groups].sort(([a], [b]) => (a < b ? -1 : 1)).map(([d, g]) => ({ d, cut: sumCuts(g, area, plant) }));
 }
 

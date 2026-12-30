@@ -5,11 +5,11 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
   await self.clients.claim();
 })()));
-// The page names what it loaded before this worker was in charge.
+// The page names what it loaded before this worker was in charge. Data are fetched again each time, so that the copy of a tab not opened does not grow old.
 self.addEventListener('message', e => e.waitUntil((async () => {
   if (!Array.isArray(e.data)) return;
   const cache = await caches.open(CACHE);
-  await Promise.all(e.data.map(async u => { if (!(await cache.match(u, { ignoreSearch: true }))) await cache.add(u).catch(() => {}); }));
+  await Promise.all(e.data.map(async u => { if (u.includes('/data/') || !(await cache.match(u, { ignoreSearch: true }))) await cache.add(u).catch(() => {}); }));
 })()));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);

@@ -354,7 +354,7 @@ export function reservoirsFile(stored: Row[], inflow: Row[], ear: Row[], volumes
   const most = Math.max(0, ...filled.values());
   const listTo = last([...filled].filter(([, n]) => n >= most * 0.8).map(([d]) => d));
   const volume = new Map(volumes.filter(r => dayOf(local(r.din_instante)) === listTo).map(r => [text(r.nom_reservatorio), number(r.val_volumeutilcon)]));
-  const earTo = last(ear.map(r => dayOf(local(r.ear_data))));
+  const earTo = last(ear.filter(r => number(r.ear_maxima_total_mwmes) !== null).map(r => dayOf(local(r.ear_data))));
   const list = new Map<string, ReservoirsFile['list'][number]>();
   for (const r of ear) {
     const id = region(r.id_subsistema), max = number(r.ear_maxima_total_mwmes), name = text(r.nom_reservatorio);

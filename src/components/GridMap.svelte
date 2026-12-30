@@ -55,6 +55,8 @@
     fingers.set(e.pointerId, { x, y });
   }
   function move(e: PointerEvent) {
+    // The button was let go outside the map.
+    if (e.pointerType === 'mouse' && !e.buttons) fingers.delete(e.pointerId);
     const [x, y] = spot(e), was = fingers.get(e.pointerId);
     if (!was) { near = layer?.hover(x, y) ?? false; return; }
     const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];

@@ -14,6 +14,8 @@ export interface OutagesFile {
   events: Outage[]; least: number;
   /** Every record, by year and region: number of events, MWh. An event counts in each region it reached; BR counts it once. */
   years: { y: number; n: Record<Area, number>; mwh: Record<Area, number> }[];
+  /** Rows whose time or energy is missing or below zero: not in the sums of energy. */
+  unknown?: number;
   /** Rows that could not be used. */
   left: number;
 }
@@ -29,12 +31,15 @@ export function civil(v: unknown): string {
 
 export function outagesOf(rows: Row[], now: number, least = 100): OutagesFile {
   const all = new Map<string, Outage>();
-  let left = 0;
+  let left = 0, unknown = 0;
   for (const r of rows) {
     const reg = region(r.id_subsistema), mw = number(r.val_cargainterrompida_mw), id = text(r.cod_perturbacao), uf = text(r.id_estado);
-    if (!reg || mw === null || !id || !uf) { left++; continue; }
+    if (!reg || mw === null || mw < 0 || !id || !uf) { left++; continue; }
     const e = all.get(id) ?? { id, t: civil(r.din_interrupcaocarga), net: text(r.flg_envolveuredebasica) === 'S' ? 'main' : text(r.flg_envolveuredeoperacao) === 'S' ? 'operated' : 'distribution', rows: [] };
-    e.rows.push([uf, reg, text(r.nom_agente), mw, number(r.val_tempomedio_minutos), number(r.val_energianaosuprida_mwh)]);
+    // One record of 2019 has a time and an energy below zero. That is an error of the source, not a figure.
+    const min = number(r.val_tempomedio_minutos), mwh = number(r.val_energianaosuprida_mwh), good = min !== null && min >= 0 && mwh !== null && mwh >= 0;
+    if (!good) unknown++;
+    e.rows.push([uf, reg, text(r.nom_agente), mw, good ? min : null, good ? mwh : null]);
     all.set(id, e);
   }
   const events = [...all.values()].sort((a, b) => (a.t < b.t ? 1 : -1));
@@ -49,7 +54,7 @@ export function outagesOf(rows: Row[], now: number, least = 100): OutagesFile {
   for (const s of years.values()) for (const a of Object.keys(s.mwh) as Area[]) s.mwh[a] = Math.round(s.mwh[a]);
   const recent = now - 90 * 86400e3;
   return {
-    dataTo: events[0]!.t, from: events.at(-1)!.t, least, left, years: [...years.values()].sort((a, b) => a.y - b.y),
+    dataTo: events[0]!.t, from: events.at(-1)!.t, least, left, unknown, years: [...years.values()].sort((a, b) => a.y - b.y),
     events: events.filter(e => lossOf(e, 'BR').mw >= least || Date.parse(e.t) > recent)
       .map(e => ({ ...e, rows: e.rows.sort((a, b) => b[3] - a[3]).map(([uf, reg, who, mw, min, mwh]): Loss => [uf, reg, who, r1(mw), min === null ? null : Math.round(min), mwh === null ? null : r1(mwh)]) })),
   };

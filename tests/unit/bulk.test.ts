@@ -125,6 +125,8 @@ describe('curtailment', () => {
     const days = [d('2025-12-30', 5), d('2025-12-31', 7), d('2026-01-01', 9)];
     expect(monthly(days)).toEqual([{ ...d('2025-12', 12), gen: 20, missing: 2 }, d('2026-01', 9)]);
     expect(sumCuts(monthly(days), 'BR', 'all')).toEqual(sumCuts(days, 'BR', 'all'));
+    // A region or type without rows has no periods, instead of periods with nothing lost.
+    expect(cutsBy(monthly(days).filter(d => d.p === 'wind'), 4, 'BR', 'solar')).toEqual([]);
     expect(cutsBy(monthly(days), 4, 'BR', 'all').map(y => [y.d, y.cut.lost])).toEqual([['2025', 12], ['2026', 9]]);
   });
 });

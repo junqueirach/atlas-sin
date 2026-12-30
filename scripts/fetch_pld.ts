@@ -15,7 +15,7 @@ async function call(path: string): Promise<any> {
 }
 
 const { resources } = await call('package_show?id=pld_horario');
-const months = [...new Set([-31, 0, 1].map(d => localIso(Date.now() + d * 86400e3).slice(0, 7).replace('-', '')))];
+const months = [...new Set(Array.from({ length: 33 }, (_, i) => i - 31).map(d => localIso(Date.now() + d * 86400e3).slice(0, 7).replace('-', '')))];
 const rows: Row[] = [];
 for (const m of months) {
   const id = resources.find((r: any) => r.name === `pld_horario_${m.slice(0, 4)}`)?.id;

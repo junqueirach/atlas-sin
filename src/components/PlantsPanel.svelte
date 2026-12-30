@@ -7,6 +7,7 @@
   import { LINE, VOLTAGES } from '../lib/voltages.ts';
   import { colourOf, typeOf, TYPES } from '../lib/types.ts';
   import NoFile from './NoFile.svelte';
+  import Search from './Search.svelte';
   import StationSearch from './StationSearch.svelte';
   import StationCard from './StationCard.svelte';
   import Term from './Term.svelte';
@@ -60,6 +61,7 @@
     {#each kinds as x (x.k)}<li><label><input type="checkbox" checked={app.types.includes(x.k)} onchange={() => app.showType(x.k)} /><i style:background={colourOf(x.k)}></i><span>{t(`source.${x.k}`)} <em>{whole(x.n)}</em></span><span class="mw">{powerText(x.mw)}</span></label></li>{/each}
   </ul>
   <p class="under">{t('plants.fuel')}</p>
+  <Search label={t('plants.search')} none={t('plants.none')} items={own.map(p => ({ id: p.id, name: p.name, note: `${t(`source.${typeOf(p)}`)}, ${powerText(p.mw)}` }))} chosen={app.pick} pick={id => app.choose(id)} />
 
   {#if app.plants === 'size'}
     <p class="under">{t('plants.absent', { value: whole(f.unplaced.n), mw: powerText(f.unplaced.mw) })}</p>

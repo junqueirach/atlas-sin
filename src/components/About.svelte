@@ -31,8 +31,9 @@
       <dt>{t('about.version')}</dt><dd>{__VERSION__}</dd>
       <dt>{t('about.author')}</dt><dd>{site.author.name}, <a href={site.author.linkedin} rel="noopener">LinkedIn</a></dd>
       <dt>{t('about.email')}</dt><dd><a href={`mailto:${site.author.email}`}>{site.author.email}</a></dd>
-      <dt>{t('about.code')}</dt><dd>MIT</dd>
+      <dt>{t('about.code')}</dt><dd>MIT, <a href={site.code} rel="noopener">{t('about.source')}</a></dd>
     </dl>
+    <p><a href={`${site.code}/issues`} rel="noopener">{t('about.report')}</a></p>
     <h2>{t('about.sources')}</h2>
     <ul>{#each SOURCES as s (s.text)}<li><a href={s.href} rel="noopener">{s.name}</a>: {t(s.text)}{#if s.licence}{' '}{t('about.licence')}: {s.licence}.{/if}</li>{/each}</ul>
     <p>{t('about.dataTerms')}</p>

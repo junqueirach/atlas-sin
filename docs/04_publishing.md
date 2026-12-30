@@ -31,6 +31,14 @@ ONS may refuse GitHub's servers, as CCEE reportedly does. Test it in the first w
 
 Do not create the repository, enable Pages or buy a domain without being asked.
 
+## Publishing a copy of your own
+
+1. Create a public repository and push. Commits carry your name and email, which become public.
+2. Settings, Pages, Source: **GitHub Actions**.
+3. Actions, "Update data and publish", **Run workflow**. Read the log of "Update data": it shows whether ONS answers GitHub's servers. If it refuses, run the same scripts on a computer of yours on a schedule and publish from there.
+
+After that it runs every 30 minutes, with the daily files at 15:20 UTC. GitHub stops schedules after 60 days without activity in the repository. For another host or a domain of its own, set `BASE_PATH` and `SITE_URL` when building.
+
 ## Spot price, from the owner's computer
 
 CCEE is reported to refuse cloud servers, so the scheduled job leaves the PLD out. Once the site is on GitHub, double-click `scripts/publish-price.bat`: it fetches the price, commits only `public/data/pld.json` and pushes it, which publishes the site again. It stops, and sends nothing, when other commits are waiting to be pushed or GitHub has changes that do not fit.

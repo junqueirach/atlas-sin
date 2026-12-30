@@ -1,128 +1,101 @@
 # Atlas SIN
 
-[Português](#português) · [Version and changes](CHANGELOG.md)
+**English** · [Português](README.pt-BR.md)
 
-A map of Brazil's interconnected power system (SIN) in Portuguese, English and Spanish: live generation, reservoirs, flows, prices and curtailment. It runs in the browser, with no account, cookies or trackers. Independent, not affiliated with ONS, CCEE, ANEEL or EPE.
+**Brazil's power system, live, on one map.** Generation, reservoirs, flows, prices and curtailment, from public data.
 
-![Overview: generation by source and flows between regions](docs/images/overview.png)
+### [Open the site →](https://junqueirach.github.io/atlas-sin/en/)
 
-| Tab | What it answers |
+Nothing to install, no account, no cookies, no trackers. In Portuguese, English and Spanish, on computer and phone.
+
+[![Update](https://github.com/junqueirach/atlas-sin/actions/workflows/update.yml/badge.svg)](https://github.com/junqueirach/atlas-sin/actions/workflows/update.yml)
+
+[![Overview: generation by source and flows between regions](docs/images/overview-en.png)](https://junqueirach.github.io/atlas-sin/en/)
+
+## What you can find out
+
+| Tab | The question it answers |
 |---|---|
-| Overview | What is powering Brazil now, and where is it going? Seven-day replay, plan for the day, comparison with the past year |
-| Reservoirs | How much water is stored, by region and against past years |
-| Exchanges | Flows between regions and with neighbouring countries |
-| Market | Spot price (PLD) and marginal cost (CMO) |
-| Curtailment | Wind and solar energy not generated, by region and reason, since 2021 |
-| Plants and grid | Plants, transmission lines, and energy left unused |
+| [Overview](https://junqueirach.github.io/atlas-sin/en/) | What is powering Brazil now, and where is it going? Is that unusual for this hour? |
+| [Reservoirs](https://junqueirach.github.io/atlas-sin/en/?tab=reservoirs) | How much water is stored, by region and against past years? |
+| [Exchanges](https://junqueirach.github.io/atlas-sin/en/?tab=exchanges) | How much power moves between regions, and to and from neighbouring countries? |
+| [Market](https://junqueirach.github.io/atlas-sin/en/?tab=market) | What does energy cost (PLD and CMO), and what explains it? |
+| [Curtailment](https://junqueirach.github.io/atlas-sin/en/?tab=curtailment) | How much wind and solar energy is not used, where, when and why? Since 2021 |
+| [Plants and grid](https://junqueirach.github.io/atlas-sin/en/?tab=plants) | Where are the plants and transmission lines, and which plants could have generated more? |
 
-| | |
-|---|---|
-| ![Reservoirs](docs/images/reservoirs.png) | ![Plants and grid](docs/images/plants.png) |
+| Reservoirs | Curtailment | Plants and grid |
+|---|---|---|
+| ![Reservoirs tab](docs/images/reservoirs-en.png) | ![Curtailment tab](docs/images/curtailment-en.png) | ![Plants and grid tab](docs/images/plants-en.png) |
 
-## Use it on your computer
+## Tips
+
+- **Click a region** on the map to see its own figures.
+- **Press play** on the timeline to watch the last seven days.
+- **Copy link** shares exactly what you see: tab, region and time.
+- **Download**, under each chart, saves the figures as a table (CSV) or the chart as an image.
+- **The question marks** explain the terms: EAR, ENA, PLD, CMO.
+- **Dark theme** and language are at the top right.
+
+## How fresh are the figures?
+
+| Data | Source | Usual delay |
+|---|---|---|
+| Live generation, demand and flows | ONS | minutes |
+| Plan for the day | ONS | published the day before |
+| Reservoirs, exchanges, curtailment | ONS | about two days |
+| Marginal cost (CMO) | ONS | up to today |
+| Spot price (PLD) | CCEE | updated by hand; the page says when it is old |
+| Location of thermal and nuclear plants | EPE | changes rarely |
+
+Every panel shows the time of its own data. When something is missing, the page says "no data" and why. It never fills the gap with a guess. ONS revises past figures, so they can change.
+
+## Run it on your computer
+
+Only needed if you want your own copy. Most people can just [open the site](https://junqueirach.github.io/atlas-sin/en/).
 
 1. Install [Node.js](https://nodejs.org), version 22.18 or newer.
-2. Download this project (**Code**, **Download ZIP**) and unpack it.
+2. [Download the project](https://github.com/junqueirach/atlas-sin/archive/refs/heads/main.zip) and unpack it.
 3. Start it:
-   - **Windows:** double-click `start-site.bat`. Windows may warn about a downloaded file: "More info", then "Run anyway".
+   - **Windows:** double-click `start-site.bat`. If Windows warns about a downloaded file, choose "More info", then "Run anyway".
    - **Mac or Linux:** open a terminal in the folder and run `sh start-site.command`.
+4. Press Enter when it offers to download the data (about 30 MB, a few minutes).
 
-The first start installs what is missing and offers to download the data: about 30 MB, a few minutes. Later starts take seconds, and offer an update when the data are more than 20 hours old. The site opens at http://localhost:5173 in the language of your browser. Keep the window open while you use it.
+The site opens at http://localhost:5173. Keep the window open while you use it. In Chrome or Edge, the install button in the address bar gives it its own window and icon.
 
-In Chrome or Edge, the install button in the address bar gives the site its own window and icon. The start file must still be running.
+<details>
+<summary>Something went wrong?</summary>
 
-## Português
-
-O Atlas SIN é um mapa do Sistema Interligado Nacional: geração ao vivo, reservatórios, intercâmbios, preços e cortes de geração. Projeto independente, sem vínculo com ONS, CCEE, ANEEL ou EPE.
-
-1. Instale o [Node.js](https://nodejs.org), versão 22.18 ou mais nova.
-2. Baixe este projeto (**Code**, **Download ZIP**) e descompacte.
-3. No Windows, dê dois cliques em `start-site.bat`. No Mac ou Linux, abra um terminal na pasta e rode `sh start-site.command`.
-
-Na primeira vez, o programa instala o que falta e oferece baixar os dados: cerca de 30 MB, alguns minutos. Tecle Enter para aceitar. O site abre no navegador, em http://localhost:5173. Deixe a janela aberta durante o uso.
-
-## Work on the code
-
-```
-npm install
-npm run data        # builds public/data
-npm run dev         # http://localhost:5173/pt/, reloads as you edit
-```
-
-If the live feed cannot be reached and there is no `public/data`, the development server shows a real sample week and says so. A build never contains it: `scripts/check_dist.mjs` fails if it does.
-
-| Command | |
+| You see | What to do |
 |---|---|
-| `npm start` | what the start files run |
-| `npm run seed` | before a release: adds newly finished months to `scripts/seed` |
-| `npm run card` | redraws the pictures shown when a link is shared (`public/card-*.png`) |
-| `npm run publish:pld` | for the owner: fetches the spot price and sends it to GitHub |
-| `npm run probe` | checks every source from this computer |
-| `npm run check`, `npm test` | types; data logic |
-| `npm run build` | translation check, build, sample-data check |
-| `npm run test:e2e` | browser tests on the build. First: `npx playwright install` |
+| "Node.js was not found" | Install it from [nodejs.org](https://nodejs.org), then start again |
+| "Another program is using port 5173" | Close that program, or an older window of this one |
+| "Some data files are missing" | The connection dropped. Press Enter to fetch only what is missing |
+| "Data delayed" on the page | ONS's live feed is late. The page tries again by itself |
 
-| Folder | |
-|---|---|
-| `src/` | the site: components, data logic, texts in three languages, map outlines |
-| `pt/`, `en/`, `es/` | the entry page of each language |
-| `scripts/` | start, data jobs, checks |
-| `public/` | files served as they are; `public/data` is made by the jobs |
-| `tests/` | unit and browser tests, with their sample data |
-| `docs/` | product, data sources, design, publishing |
+Still stuck? [Report the problem](https://github.com/junqueirach/atlas-sin/issues) with the text shown in the window.
 
-### Data jobs
+</details>
 
-- `npm run data` does everything; `node scripts/update.ts live` or `daily` does one part. Downloads are cached in `.cache/`. A failing source keeps its previous file and is recorded in `public/data/status.json`.
-- **Spot price (PLD):** `npm run fetch:pld`. The start files run it with each update. CCEE is reported to refuse cloud servers, so it is not part of the scheduled job: for a published site, the owner runs `scripts/publish-price.bat` (see `docs/04_publishing.md`). Without an update for two days, the page says so and leads with the marginal cost (CMO).
+## Questions, errors and ideas
 
-## Publish (GitHub Pages)
+[Open an issue](https://github.com/junqueirach/atlas-sin/issues), in English, Portuguese or Spanish. For a figure that looks wrong, include the link from "Copy link" and what you expected.
 
-1. Create a public repository and push. Commits carry your name and email, which become public.
-2. Settings, Pages, Source: **GitHub Actions**.
-3. Actions, "Update data and publish", **Run workflow**. Read the log of "Update data": it shows whether ONS answers GitHub's servers. If it refuses, run the same scripts on a computer of yours on a schedule and publish from there.
+To work on the code, start with [Development](docs/05_development.md). The other documents cover the [product](docs/01_product.md), the [data sources and their traps](docs/02_data_sources.md), the [design](docs/03_design.md) and [publishing](docs/04_publishing.md). [What changed](CHANGELOG.md) lists each version.
 
-After that it runs every 30 minutes, with the daily files at 15:20 UTC. GitHub stops schedules after 60 days without activity in the repository. For another host or a domain of its own, set `BASE_PATH` and `SITE_URL` when building.
+## Licence and credits
 
-## Technical choices
+Made by **Luiz Junqueira** · [LinkedIn](https://www.linkedin.com/in/luizjunqueira/) · junqueira.ch@gmail.com
 
-- Vite, TypeScript, Svelte 5, `d3-geo`. Map and charts are SVG; only the moving chevrons are on a canvas.
-- The page and the jobs share `src/data`, so a figure is parsed and checked by the same code in both. Node runs the TypeScript scripts directly.
-- The jobs read the Parquet files (`hyparquet`), 5 to 10 times smaller than the CSV.
-- Impossible readings are discarded, never repaired. All limits are in `src/data/limits.ts`; the evidence is in `docs/02_data_sources.md`.
-- Main reservoirs are those with a maximum of 1,000 MW-months or more, from the bulk files, not from the live list.
-- A service worker keeps the last page and data for when there is no network.
-- Font: Source Sans 3 (SIL Open Font Licence), served by the site.
-
-### Second version
-
-- **Plants tab**: a sixth tab with its own file (22 KB compressed), fetched only when opened. Lines fall in three classes told apart by width and dash, not colour: 230 to 440 kV, 500 to 765 kV, direct current. The first class is hidden on phones until the map is zoomed in.
-- **Lines left out**: a line is not drawn when its ends are further apart than 1.5 times its length plus 25 km (150 km when the length is missing). The page shows the count.
-- **Zoom** is written for this map (about 40 lines) instead of adding `d3-zoom`. At full view one finger scrolls the page; once zoomed in it moves the map.
-- **Usual range**: hourly figures are averages, a live reading is a moment. The range for a live reading is taken between the two nearest hours, so that nothing jumps when the hour turns.
-- **Downloads** are made in the browser, with no library.
-
-### Version 0.1.0
-
-- **The start files** run one Node script, `scripts/start.mjs`, for all systems. It serves the build, not the development server: lighter, and it never holds sample data.
-- **Installable**: the build writes one app manifest per language, named from `src/site.config.ts`.
-- **Finished months of curtailment** are kept in `scripts/seed` (55 KB, from the ONS files), so that a first start reads three months instead of five years: 30 MB instead of 260.
-- **Finished month**: a month counts as closed only when its last half-hour is in the ONS files, which arrive about two days late. The month before is shown until then. Checked with real data for 1 to 5 January 2026.
-- **Shared links** show a card with no live figure, because the networks keep a copy for weeks. The picture needs `SITE_URL`, which the GitHub workflow sets.
-- **The version** is in `package.json` only; the About page shows it.
-
-## Licence
-
-The code is under the [MIT licence](LICENSE), by Luiz Junqueira ([LinkedIn](https://www.linkedin.com/in/luizjunqueira/), junqueira.ch@gmail.com).
-
-**The licence does not cover the data**, neither what the jobs download nor what is in this repository (`public/data/pld.json`, `scripts/seed/`, `tests/support/`). They belong to their sources:
+The code is under the [MIT licence](LICENSE): use it, change it, keep the credit. **The licence does not cover the data**, which belong to their sources, including the files kept here (`public/data/pld.json`, `scripts/seed/`, `tests/support/`):
 
 | Source | Terms |
 |---|---|
-| ONS Dados Abertos | CC BY 4.0 |
-| ONS live balance | no licence stated |
-| CCEE Dados Abertos | CC BY 4.0 |
-| EPE map | for reference; EPE confirmed the reuse to the author (December 2026) |
-| Natural Earth | public domain |
+| [ONS Dados Abertos](https://dados.ons.org.br/) | CC BY 4.0 |
+| [ONS](https://www.ons.org.br/) live balance | no licence stated |
+| [CCEE Dados Abertos](https://dadosabertos.ccee.org.br/dataset/pld_horario) | CC BY 4.0 |
+| [EPE Webmap](https://gisepeprd2.epe.gov.br/WebMapEPE/) | for reference only; EPE confirmed the reuse to the author (December 2026) |
+| [Natural Earth](https://www.naturalearthdata.com/) | public domain |
 
 The font, Source Sans 3, is under the SIL Open Font Licence.
+
+Independent project, not affiliated with ONS, CCEE, ANEEL or EPE.

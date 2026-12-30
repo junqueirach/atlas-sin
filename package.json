@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "description": "Interactive map of Brazil's power system (SIN)",
   "license": "MIT",
+  "homepage": "https://junqueirach.github.io/atlas-sin/",
+  "repository": "github:junqueirach/atlas-sin",
   "author": "Luiz Junqueira <junqueira.ch@gmail.com> (https://www.linkedin.com/in/luizjunqueira/)",
   "type": "module",
   "engines": {

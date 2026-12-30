@@ -94,6 +94,8 @@
   "about.author": "Autor",
   "about.email": "Correo",
   "about.code": "Licencia del código",
+  "about.source": "código fuente en GitHub",
+  "about.report": "Informar de un error o sugerir una mejora",
   "about.dataTerms": "Los datos pertenecen a las fuentes anteriores y siguen sus condiciones.",
   "about.sources": "Fuentes",
   "about.limits": "Límites conocidos",

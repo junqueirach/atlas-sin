@@ -15,7 +15,7 @@ Public, static, trilingual website showing Brazil's interconnected power system 
 
 ## Stack
 
-Vite, TypeScript (strict), Svelte 5, `d3-geo` for the projection, plain CSS with custom properties. Map in SVG, with a canvas layer for moving particles. Vitest for data logic, Playwright for one smoke test per language. Data jobs are Node scripts, so there is one language in the repository. Change this only with a reason, written in the README.
+Vite, TypeScript (strict), Svelte 5, `d3-geo` for the projection, plain CSS with custom properties. Map in SVG, with a canvas layer for moving particles. Vitest for data logic, Playwright for one smoke test per language. Data jobs are Node scripts, so there is one language in the repository. Change this only with a reason, written in `docs/05_development.md`. The README has an English and a Portuguese version (`README.pt-BR.md`): change both.
 
 ## Conventions
 

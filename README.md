@@ -6,11 +6,13 @@
 
 ### [Open the site →](https://junqueirach.github.io/atlas-sin/en/)
 
-Nothing to install, no account, no cookies, no trackers. In Portuguese, English and Spanish, on computer and phone.
+Nothing to install, no account, no cookies, no trackers. In Portuguese, English and Spanish, on computer and phone. For Switzerland there is a sister site, [Netzatlas](https://github.com/junqueirach/netzatlas).
 
 [![Update](https://github.com/junqueirach/atlas-sin/actions/workflows/update.yml/badge.svg)](https://github.com/junqueirach/atlas-sin/actions/workflows/update.yml)
 
 [![Overview: generation by source and flows between regions](docs/images/overview-en.png)](https://junqueirach.github.io/atlas-sin/en/)
+
+*Taken on 30 December 2026, while the ONS live feed was late: the page says so at the top.*
 
 ## What you can find out
 
@@ -34,6 +36,7 @@ Nothing to install, no account, no cookies, no trackers. In Portuguese, English 
 
 - **Click a region** on the map to see its own figures.
 - **Switch layers** in Plants and grid: each voltage, each type of plant, and the substations.
+- **Search by name** in Plants and grid finds any power plant or substation.
 - **Press play** on the timeline (Overview and Exchanges) to watch the last seven days.
 - **Copy link** shares the view: tab, region, time, and the layers or event chosen.
 - **Download**, under most charts, saves the figures as a table (CSV) or the chart as an image.
@@ -86,7 +89,7 @@ Still stuck? [Report the problem](https://github.com/junqueirach/atlas-sin/issue
 
 [Open an issue](https://github.com/junqueirach/atlas-sin/issues), in English, Portuguese or Spanish. For a figure that looks wrong, include the link from "Copy link" and what you expected.
 
-To work on the code, start with [Development](docs/05_development.md). The other documents cover the [product](docs/01_product.md), the [data sources and their traps](docs/02_data_sources.md), the [design](docs/03_design.md) and [publishing](docs/04_publishing.md). [What changed](CHANGELOG.md) lists each version.
+To work on the code, start with [Development](docs/05_development.md). The other documents cover the [product](docs/01_product.md), the [data sources and their traps](docs/02_data_sources.md), the [design](docs/03_design.md) and [publishing](docs/04_publishing.md). [What changed](CHANGELOG.md) lists each version. Ideas for the next one are in [these notes](docs/06_next_version.md).
 
 ## Licence and credits
 

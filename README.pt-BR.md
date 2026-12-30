@@ -6,11 +6,13 @@
 
 ### [Abrir o site →](https://junqueirach.github.io/atlas-sin/pt/)
 
-Sem instalar nada, sem cadastro, sem cookies e sem rastreadores. Em português, inglês e espanhol, no computador e no celular.
+Sem instalar nada, sem cadastro, sem cookies e sem rastreadores. Em português, inglês e espanhol, no computador e no celular. Para a Suíça existe o site irmão [Netzatlas](https://github.com/junqueirach/netzatlas).
 
 [![Update](https://github.com/junqueirach/atlas-sin/actions/workflows/update.yml/badge.svg)](https://github.com/junqueirach/atlas-sin/actions/workflows/update.yml)
 
 [![Visão geral: geração por fonte e intercâmbio entre regiões](docs/images/overview-pt.png)](https://junqueirach.github.io/atlas-sin/pt/)
+
+*Imagem de 30 de dezembro de 2026, com os dados ao vivo do ONS atrasados: a página avisa no topo.*
 
 ## O que dá para descobrir
 
@@ -34,6 +36,7 @@ Sem instalar nada, sem cadastro, sem cookies e sem rastreadores. Em português, 
 
 - **Clique em uma região** do mapa para ver os números dela.
 - **Ligue e desligue camadas** em Usinas e rede: cada tensão, cada tipo de usina e as subestações.
+- **Busque pelo nome** em Usinas e rede qualquer usina ou subestação.
 - **Aperte o play** na linha do tempo (Visão geral e Intercâmbios) para rever os últimos sete dias.
 - **Copiar link** compartilha a vista: aba, região, horário e as camadas ou o evento escolhidos.
 - **Baixar**, abaixo da maioria dos gráficos, salva os números em tabela (CSV) ou o gráfico em imagem.
@@ -86,7 +89,7 @@ Não resolveu? [Relate o problema](https://github.com/junqueirach/atlas-sin/issu
 
 [Abra uma issue](https://github.com/junqueirach/atlas-sin/issues), em português, inglês ou espanhol. Se um número parecer errado, inclua o endereço de "Copiar link" e o que você esperava ver.
 
-Para mexer no código, comece por [Development](docs/05_development.md). Os outros documentos, em inglês, tratam do [produto](docs/01_product.md), das [fontes de dados e suas armadilhas](docs/02_data_sources.md), do [desenho](docs/03_design.md) e da [publicação](docs/04_publishing.md). O que mudou em cada versão está em [Changes](CHANGELOG.md).
+Para mexer no código, comece por [Development](docs/05_development.md). Os outros documentos, em inglês, tratam do [produto](docs/01_product.md), das [fontes de dados e suas armadilhas](docs/02_data_sources.md), do [desenho](docs/03_design.md) e da [publicação](docs/04_publishing.md). O que mudou em cada versão está em [Changes](CHANGELOG.md). As ideias para a próxima estão [nestas notas](docs/06_next_version.md), em inglês.
 
 ## Licença e créditos
 

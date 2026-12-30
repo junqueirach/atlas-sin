@@ -109,6 +109,13 @@ describe('reservoirs (acceptance 5)', () => {
     const f = reservoirsFile(stored, [], ear, [['2026-12-27', 85], ['2026-12-28', 86.4], ['2026-12-29', null]].map(([d, v]) => ({ nom_reservatorio: 'FURNAS', din_instante: d, val_volumeutilcon: v })));
     expect([f.listTo, f.list[0]!.volume]).toEqual(['2026-12-28', 86.4]);
   });
+  it('keeps the last filled days of December while the January files are blank', () => {
+    const by = (d: string, v: number | null) => REGIONS.map(r => ({ id_subsistema: r, ena_data: d, ena_bruta_regiao_mwmed: v, ena_bruta_regiao_percentualmlt: v }));
+    const stored = REGIONS.map(r => ({ id_subsistema: r, ear_data: '2026-12-31', ear_max_subsistema: 100, ear_verif_subsistema_mwmes: 50, ear_verif_subsistema_percentual: 50 }));
+    const ear = [['2026-12-31', 32424], ['2027-01-01', null]].map(([d, v]) => ({ nom_reservatorio: 'FURNAS', nom_bacia: 'GRANDE', id_subsistema: 'SE', ear_data: d, ear_maxima_total_mwmes: v }) as Row);
+    const f = reservoirsFile(stored, [...by('2026-12-31', 90), ...by('2027-01-01', null)], ear, [['2026-12-31', 85], ['2027-01-01', null]].map(([d, v]) => ({ nom_reservatorio: 'FURNAS', din_instante: d, val_volumeutilcon: v }) as Row));
+    expect([f.inflowTo, f.listTo, f.list.length, f.list[0]!.volume, f.inflow.BR.at(-1)]).toEqual(['2026-12-31', '2026-12-31', 1, 85, 90]);
+  });
 });
 
 describe('curtailment', () => {

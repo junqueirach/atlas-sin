@@ -6,7 +6,9 @@ Asked for by the owner on 30 Dec 2026. Nothing here is built yet. Sources marked
 
 **Wish:** a map of the natural resource, with a filter for solar, wind, hydro and others if available.
 
-Reading of the wish: how good each place is for each source, not what is built there. The plants tab already filters built plants by type. To confirm with the owner.
+Confirmed by the owner: the natural potential, as a project developer would check it, not what is built (the plants tab already filters that). For both sites, Atlas SIN and Netzatlas, where data exist. Order: solar and wind first; hydro and perhaps biomass later, because they are harder.
+
+- For developers: click a place to read its value, with the lines and substations nearby.
 
 - One resource at a time as a shaded map with its own scale and unit (solar kWh/m² a year, wind speed in m/s at a stated height). Never one shared colour scale for unlike quantities.
 - Useful extra: the plants of the same type on top, so that one sees where the resource is used and where it is not.
@@ -18,6 +20,8 @@ Reading of the wish: how good each place is for each source, not what is built t
 - Weight: grids are heavy. Reduce them in a job to a small picture or coarse cells per resource, fetched only when chosen.
 
 ## 2. Reservoirs one by one
+
+For both sites if data exist. In Switzerland only levels by region are open today.
 
 **Wish:** today the level is shown by region. Let the visitor choose a single reservoir from the list the site already has.
 

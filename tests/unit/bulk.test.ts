@@ -103,6 +103,12 @@ describe('reservoirs (acceptance 5)', () => {
     expect((v.reduce((s, x) => s + x[2], 0) / 4).toFixed(1)).toBe('61.9');
     expect(f.years['2026']!.BR[360]).toBe(61.4);
   });
+  it('takes volumes from the last day filled in, not the last listed', () => {
+    const stored = REGIONS.map(r => ({ id_subsistema: r, ear_data: '2026-12-28', ear_max_subsistema: 100, ear_verif_subsistema_mwmes: 50, ear_verif_subsistema_percentual: 50 }));
+    const ear = [{ nom_reservatorio: 'FURNAS', nom_bacia: 'GRANDE', id_subsistema: 'SE', ear_data: '2026-12-28', ear_maxima_total_mwmes: 32424 }];
+    const f = reservoirsFile(stored, [], ear, [['2026-12-27', 85], ['2026-12-28', 86.4], ['2026-12-29', null]].map(([d, v]) => ({ nom_reservatorio: 'FURNAS', din_instante: d, val_volumeutilcon: v })));
+    expect([f.listTo, f.list[0]!.volume]).toEqual(['2026-12-28', 86.4]);
+  });
 });
 
 describe('curtailment', () => {

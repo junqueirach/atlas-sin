@@ -32,8 +32,9 @@ function pages(): Plugin[] {
       order: 'pre',
       handler(html, ctx) {
         const lang = langOf(ctx.path);
-        if (!lang) return html.replaceAll('%NAME%', site.name);
-        const text = JSON.parse(readFileSync(resolve(root, `src/i18n/${lang}.json`), 'utf8'));
+        const text = JSON.parse(readFileSync(resolve(root, `src/i18n/${lang ?? 'pt'}.json`), 'utf8'));
+        // The root only sends visitors on, but its address is the one people share.
+        if (!lang) return html.replaceAll('%NAME%', site.name).replace('<!--card-->', card('pt', text));
         return html
           .replaceAll('%TITLE%', `${site.name}: ${text['site.tagline']}`)
           .replaceAll('%DESCRIPTION%', text['site.description'])

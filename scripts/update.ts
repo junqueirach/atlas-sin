@@ -182,7 +182,7 @@ if (wants('daily')) {
     }
     if (!c || !dams) throw new Error('no finished month of curtailment and spill');
     const factor = (k: number) => read(`fator_capacidade_2_di/FATOR_CAPACIDADE-2_${stem(k)}`, FC);
-    const groups = groupsOf((await factor(0)) ?? (await factor(-1)) ?? [], c.groups);
+    const groups = groupsOf([await factor(0), await factor(-1)].find(r => r?.length) ?? [], c.groups);
     if (!groups.length) throw new Error('plants without a place');
     const lines = linesOf(await wanted('subestacao/SUBESTACAO', ['nom_subestacao', 'id_estado', 'val_latitude', 'val_longitude']),
       await wanted('linha_transmissao/LINHA_TRANSMISSAO', ['id_estado_terminalde', 'id_estado_terminalpara', 'nom_subestacao_de', 'nom_subestacao_para', 'val_niveltensao_kv', 'dat_desativacao', 'dat_entradaoperacao', 'val_comprimento']), today);

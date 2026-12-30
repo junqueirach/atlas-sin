@@ -348,7 +348,11 @@ export function reservoirsFile(stored: Row[], inflow: Row[], ear: Row[], volumes
     if (REGIONS.every(id => x[id] && x[id]!.pct > 0)) put('BR', (100 * REGIONS.reduce((s, id) => s + x[id]!.mw, 0)) / REGIONS.reduce((s, id) => s + x[id]!.mw / (x[id]!.pct / 100), 0));
   }
 
-  const listTo = last(volumes.map(r => dayOf(local(r.din_instante))));
+  // ONS adds the rows of a day before their values: the latest day is the latest one filled in, not the latest listed.
+  const filled = new Map<string, number>();
+  for (const r of volumes) if (number(r.val_volumeutilcon) !== null) { const d = dayOf(local(r.din_instante)); filled.set(d, (filled.get(d) ?? 0) + 1); }
+  const most = Math.max(0, ...filled.values());
+  const listTo = last([...filled].filter(([, n]) => n >= most * 0.8).map(([d]) => d));
   const volume = new Map(volumes.filter(r => dayOf(local(r.din_instante)) === listTo).map(r => [text(r.nom_reservatorio), number(r.val_volumeutilcon)]));
   const earTo = last(ear.map(r => dayOf(local(r.ear_data))));
   const list = new Map<string, ReservoirsFile['list'][number]>();

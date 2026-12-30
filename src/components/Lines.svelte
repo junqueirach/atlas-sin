@@ -1,6 +1,7 @@
 <script lang="ts">
   // Line chart with a reading line. The pointer, touch and arrow keys all move the same hidden slider.
   import type { Series } from '../data/files.ts';
+  import { inside } from '../lib/format.ts';
   import { t } from '../lib/i18n.ts';
   import Save from './Save.svelte';
 
@@ -61,9 +62,9 @@
         {#if fill && lines[0]}<path d={`M${x(0)} ${y(0)}` + path(lines[0].values.map(v => v ?? 0)).replace('M', 'L') + `L${x(lines[0].values.length - 1)} ${y(0)}z`} fill={lines[0].color ?? 'var(--ink)'} opacity="0.14" />{/if}
         {#each lines as l (l.label)}<path d={path(l.values)} fill="none" stroke={l.color ?? 'var(--ink)'} stroke-width={l.width ?? 2} stroke-dasharray={l.dash} stroke-linejoin="round" opacity={l.faint ?? 1} />{/each}
         {#each lines as l (l.label)}{#each l.values as v, i (i)}{#if v !== null && l.values[i - 1] == null && l.values[i + 1] == null}<circle cx={x(i)} cy={y(v)} r="2.8" fill={l.color ?? 'var(--ink)'} />{/if}{/each}{/each}
-        {#if reference}<line class="ref" x1={LEFT} x2={width - 6} y1={y(reference.v)} y2={y(reference.v)} /><text class="reflabel" x={width - 6} y={y(reference.v) - 5}>{reference.label}</text>{/if}
+        {#if reference}<line class="ref" x1={LEFT} x2={width - 6} y1={y(reference.v)} y2={y(reference.v)} /><text class="reflabel" x={width - 6} y={y(reference.v) + (y(reference.v) < 16 ? 14 : -5)}>{reference.label}</text>{/if}
         {#if at !== null}<line class="cross" x1={x(index)} x2={x(index)} y1={TOP - 4} y2={height} />{#each lines as l (l.label)}{#if l.legend !== false && l.values[index] != null}<circle cx={x(index)} cy={y(l.values[index]!)} r="3.5" fill={l.color ?? 'var(--ink)'} />{/if}{/each}{/if}
-        {#each ticks as k (k.i)}<text class="x" x={x(k.i)} y={height + 14}>{k.label}</text>{/each}
+        {#each ticks.filter(k => k.i < n) as k (k.i)}<text class="x" x={inside(x(k.i), k.label, width)} y={height + 14}>{k.label}</text>{/each}
       </svg>
     {/if}
     <input type="range" min="0" max={n - 1} value={index} aria-label={label} aria-valuetext={`${when(index)}. ${lines.filter(l => l.legend !== false).map(l => `${l.label} ${read(l)}`).join('. ')}`}

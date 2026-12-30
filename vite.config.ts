@@ -12,6 +12,17 @@ const { version } = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8
 const base = process.env.BASE_PATH ?? '/';
 const url = (process.env.SITE_URL ?? site.url).replace(/\/$/, '');
 
+/** What a shared link shows on LinkedIn, WhatsApp and others. The picture (scripts/card.mjs) needs a full address: without SITE_URL it is left out. */
+function card(lang: (typeof LANGS)[number], text: Record<string, string>): string {
+  const own = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `<meta ${k.startsWith('twitter') ? 'name' : 'property'}="${k}" content="${v.replaceAll('"', '&quot;')}">`).join('\n    ');
+  return own({
+    'og:type': 'website', 'og:site_name': site.name, 'og:title': `${site.name}: ${text['site.tagline']}`, 'og:description': text['site.description']!, 'og:locale': { pt: 'pt_BR', en: 'en_GB', es: 'es_ES' }[lang],
+    ...(url && {
+      'og:url': `${url}${base}${lang}/`, 'og:image': `${url}${base}card-${lang}.png`, 'og:image:width': '1200', 'og:image:height': '630', 'og:image:alt': text['card.alt']!, 'twitter:card': 'summary_large_image',
+    }),
+  });
+}
+
 /** Gives each language page its title, description and hreflang links. */
 function pages(): Plugin[] {
   const langOf = (path: string) => LANGS.find(l => path.startsWith(`/${l}/`));
@@ -25,7 +36,8 @@ function pages(): Plugin[] {
         const text = JSON.parse(readFileSync(resolve(root, `src/i18n/${lang}.json`), 'utf8'));
         return html
           .replaceAll('%TITLE%', `${site.name}: ${text['site.tagline']}`)
-          .replaceAll('%DESCRIPTION%', text['site.description']);
+          .replaceAll('%DESCRIPTION%', text['site.description'])
+          .replace('<!--card-->', card(lang, text));
       },
     },
   }, {

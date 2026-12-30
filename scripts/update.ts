@@ -1,7 +1,7 @@
 // Builds public/data. Usage: node scripts/update.ts [live] [daily]   (both when none is given)
 //   PUBLISHED_URL  address of the site, to start from the files it serves instead of the local ones
 import { cleanAll, type Drop } from '../src/data/clean.ts';
-import { cmoRows, curtailment, dayOf, demandFile, hoursFile, planDay, rangeFile, solarHours, daysWithoutDistributed, exchangesFile, hourlyReadings, localIso, mergeArchive, priceFile, reservoirsFile, type Groups, type Row } from '../src/data/bulk.ts';
+import { cmoRows, coversMonth, curtailment, dayOf, demandFile, hoursFile, planDay, rangeFile, solarHours, daysWithoutDistributed, exchangesFile, hourlyReadings, localIso, mergeArchive, priceFile, reservoirsFile, type Groups, type Row } from '../src/data/bulk.ts';
 import type { ArchiveFile, CurtailmentFile, CurtailmentHoursFile, CutRow, PlanFile } from '../src/data/files.ts';
 import { monthly } from '../src/data/summary.ts';
 import { damsOf, groupsOf, heatOf, placesOf, inService, linesOf, type PlantsFile } from '../src/data/plants.ts';
@@ -27,7 +27,8 @@ const recent = (rows: Row[], days: number): Row[] => {
 
 let national: Row[] | null = null, international: Row[] | null = null;
 let hourly: Reading[] | null = null;
-let closed: { month: string; groups: Groups } | null = null;
+/** Finished months read in this run, oldest first. */
+const closed: { month: string; groups: Groups }[] = [];
 let sun: Map<string, number> | null = null;
 const lost: Drop[] = [];
 if (wants('daily')) {
@@ -62,7 +63,9 @@ const before = (await load<ArchiveFile>('archive')) ?? { readings: [], drops: []
 let snapshot: Reading | null = null;
 if (wants('live')) {
   await job('live', async () => {
-    const res = await fetch(LIVE_URL, { headers: AGENT, signal: AbortSignal.timeout(20_000) });
+    const ask = () => fetch(LIVE_URL, { headers: AGENT, signal: AbortSignal.timeout(20_000) });
+    // The feed hangs now and then. An answer, even a refusal, is not asked for twice.
+    const res = await ask().catch(() => ask());
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     snapshot = parseLive(await res.json());
     return { dataTo: snapshot.t };
@@ -133,6 +136,7 @@ if (wants('daily')) {
     let ranking = held?.ranking ?? { month: '', groups: [] }, dataTo = '';
     for (const m of months) {
       const all: Groups[] = [];
+      let whole = m < month(0);
       for (const [stem, p] of [['restricao_coff_eolica_tm/RESTRICAO_COFF_EOLICA', 'wind'], ['restricao_coff_fotovoltaica_tm/RESTRICAO_COFF_FOTOVOLTAICA', 'solar']] as const) {
         // ONS revises: this month and the two before are always read again. Older months only if absent.
         if (m < FIRST[p] || (m < month(-2) && have.has(m + p))) continue;
@@ -143,11 +147,13 @@ if (wants('daily')) {
         for (const x of monthly(part.days)) totals.set(x.d + x.p + x.r, x);
         for (const x of part.hours) hours.set(x.d + x.p + x.r, x);
         if (part.dataTo > dataTo) dataTo = part.dataTo;
+        // ONS publishes days late: early in a month the one before is not finished yet.
+        whole &&= coversMonth(part.dataTo, m);
         for (const [k, v] of part.byHour) if (m >= month(-2)) cut.set(k, (cut.get(k) ?? 0) + v);
         all.push(part.groups);
       }
-      if (all.length === 2 && m < month(0)) closed = { month: m, groups: new Map(all.flatMap(g => [...g])) };
-      if (all.length === 2 && m < month(0) && m >= ranking.month) {
+      if (all.length === 2 && whole) closed.push({ month: m, groups: new Map(all.flatMap(g => [...g])) });
+      if (all.length === 2 && whole && m >= ranking.month) {
         ranking = { month: m, groups: all.flatMap(g => [...g.values()]).filter(g => g.lost > 0).sort((a, b) => b.lost - a.lost).slice(0, 15).map(g => ({ ...g, lost: Math.round(g.lost), gen: Math.round(g.gen) })) };
       }
     }
@@ -160,20 +166,24 @@ if (wants('daily')) {
   });
   // Read as slowly as they change, but a daily run costs little: files that did not change are not downloaded again.
   await job('plants', async () => {
-    const c = closed as { month: string; groups: Groups } | null;
-    if (!c) throw new Error('no closed month of curtailment');
     const today = now.toISOString().slice(0, 10), stem = (k: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k, 1)).toISOString().slice(0, 7).replace('-', '_');
     const wanted = async (path: string, columns: string[]) => { const r = await read(path, columns); if (!r?.length) throw new Error(`${path}: not published`); return r; };
     const FC = ['id_ons', 'id_subsistema', 'nom_usina_conjunto', 'nom_tipousina', 'val_latitudesecoletora', 'val_longitudesecoletora', 'val_latitudepontoconexao', 'val_longitudepontoconexao', 'val_capacidadeinstalada'];
     const units = await wanted('capacidade-geracao/CAPACIDADE_GERACAO', ['id_subsistema', 'nom_tipousina', 'nom_usina', 'ceg', 'dat_entradaoperacao', 'dat_desativacao', 'val_potenciaefetiva']);
-    const dams = damsOf(await wanted('reservatorio/RESERVATORIOS', ['nom_reservatorio', 'ceg', 'id_subsistema', 'val_latitude', 'val_longitude']), units,
-      await wanted(`energia_vertida_turbinavel_ho/ENERGIA_VERTIDA_TURBINAVEL_${c.month.replace('-', '_')}`, ['nom_reservatorio', 'val_folgadegeracao', 'val_energiavertidaturbinavel']), today);
+    const list = await wanted('reservatorio/RESERVATORIOS', ['nom_reservatorio', 'ceg', 'id_subsistema', 'val_latitude', 'val_longitude']);
+    // The latest month finished in both the curtailment and the spill files. One still being filled would pass a part for the whole.
+    let c: (typeof closed)[number] | null = null, dams: ReturnType<typeof damsOf> | null = null;
+    for (const x of closed.toReversed()) {
+      const spill = await read(`energia_vertida_turbinavel_ho/ENERGIA_VERTIDA_TURBINAVEL_${x.month.replace('-', '_')}`, ['nom_reservatorio', 'val_folgadegeracao', 'val_energiavertidaturbinavel']);
+      const d = spill?.length ? damsOf(list, units, spill, today) : null;
+      const full = new Date(Date.UTC(+x.month.slice(0, 4), +x.month.slice(5), 0)).getUTCDate() * 24;
+      if (d?.plants.length && d.plants.filter(p => p.hours === full).length >= d.plants.length * 0.9) { [c, dams] = [x, d]; break; }
+      console.log(`  ${x.month}: spill file missing or incomplete`);
+    }
+    if (!c || !dams) throw new Error('no finished month of curtailment and spill');
     const factor = (k: number) => read(`fator_capacidade_2_di/FATOR_CAPACIDADE-2_${stem(k)}`, FC);
     const groups = groupsOf((await factor(0)) ?? (await factor(-1)) ?? [], c.groups);
-    // A file still being filled would pass a part of the month for the whole.
-    const full = new Date(Date.UTC(+c.month.slice(0, 4), +c.month.slice(5), 0)).getUTCDate() * 24;
-    if (dams.plants.filter(p => p.hours === full).length < dams.plants.length * 0.9) throw new Error(`${c.month}: spill file incomplete`);
-    if (!groups.length || !dams.plants.length) throw new Error('plants without a place');
+    if (!groups.length) throw new Error('plants without a place');
     const lines = linesOf(await wanted('subestacao/SUBESTACAO', ['nom_subestacao', 'id_estado', 'val_latitude', 'val_longitude']),
       await wanted('linha_transmissao/LINHA_TRANSMISSAO', ['id_estado_terminalde', 'id_estado_terminalpara', 'nom_subestacao_de', 'nom_subestacao_para', 'val_niveltensao_kv', 'dat_desativacao', 'dat_entradaoperacao', 'val_comprimento']), today);
     // ONS gives no place for thermal and nuclear plants; the public EPE map does. If it does not answer, the places already known stay.

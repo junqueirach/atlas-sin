@@ -1,6 +1,8 @@
 {
   "site.tagline": "Brazil's power system, live",
   "site.description": "Interactive map of electricity generation, reservoirs, regional flows and prices in Brazil.",
+  "card.alt": "Map of Brazil with power plants and transmission lines",
+  "card.note": "Power plants and transmission lines. Data: ONS, EPE, {date}",
   "site.independent": "Independent project, not affiliated with ONS, CCEE, ANEEL or EPE.",
   "tab.overview": "Overview",
   "tab.reservoirs": "Reservoirs",
@@ -272,7 +274,7 @@
   "plants.whole": "Itaipu is shown as the whole plant, which Brazil and Paraguay own in equal parts.",
   "plants.short": "Data for {value} of the {total} hours in the month.",
   "plants.epe": "The location of thermal and nuclear plants comes from the EPE Webmap and is for reference only.",
-  "about.src.epe": "location of thermal and nuclear plants. EPE offers it for reference, with no stated licence.",
+  "about.src.epe": "location of thermal and nuclear plants. For reference only; reuse confirmed by EPE.",
   "zoom.label": "Map zoom",
   "zoom.in": "Zoom in",
   "zoom.out": "Zoom out",

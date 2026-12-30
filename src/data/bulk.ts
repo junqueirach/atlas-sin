@@ -22,6 +22,8 @@ export function local(v: unknown): string {
   return `${m[1]}T${m[2] ?? '00:00'}:00-03:00`;
 }
 export const localIso = (ms: number): string => new Date(ms - 3 * HOUR).toISOString().slice(0, 19) + '-03:00';
+/** Whether data up to `dataTo` hold the whole month (YYYY-MM), its last half-hour included. */
+export const coversMonth = (dataTo: string, month: string): boolean => dataTo >= `${month}-${new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate()}T23:30`;
 export const dayOf = (iso: string): string => iso.slice(0, 10);
 const region = (v: unknown): Region | null => { const s = text(v) as Region; return REGIONS.includes(s) ? s : null; };
 const round = (n: number, d = 0): number => { const k = 10 ** d; return Math.round(n * k) / k; };
@@ -150,7 +152,8 @@ export function demandFile(balance: Row[]): DemandFile {
   const mean = (xs: number[]) => xs.reduce((s, v) => s + v, 0) / xs.length;
   const week = new Date(Date.parse(`${dataTo}T00:00:00Z`) - 7 * DAY).toISOString().slice(0, 10);
   const prior = whole.find(([d]) => d === week)?.[1];
-  const months = [...new Set(whole.map(([d]) => d.slice(0, 7)))];
+  // A few days, New Year's among them, are not a month's average.
+  const months = [...new Set(whole.map(([d]) => d.slice(0, 7)))].filter(m => whole.filter(([d]) => d.startsWith(m)).length >= 7);
   const of = <T>(f: (a: Area) => T) => Object.fromEntries(AREAS.map(a => [a, f(a)])) as Record<Area, T>;
   return {
     dataTo,

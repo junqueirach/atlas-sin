@@ -1,7 +1,9 @@
 import { locale } from './i18n.ts';
 
-const n0 = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-const n1 = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** A value that rounds to nothing carries no minus sign. */
+const figures = (o: Intl.NumberFormatOptions) => { const f = new Intl.NumberFormat(locale, o); return { format: (v: number): string => f.format(v).replace(/^-(?=[0.,]+$)/, '') }; };
+const n0 = figures({ maximumFractionDigits: 0 });
+const n1 = figures({ minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pct = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
 const pctFine = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
 const zone = { timeZone: 'America/Sao_Paulo' } as const;
@@ -25,8 +27,8 @@ export const fmtDay = (ms: number): string => day.format(ms);
 export const fmtWeekday = (ms: number): string => weekday.format(ms);
 export const fmtHour = (ms: number): string => hour.format(ms);
 
-const n2 = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const compact = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+const n2 = figures({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const compact = figures({ maximumFractionDigits: 1 });
 const month = dtf({ month: 'short' });
 const monthYear = dtf({ month: 'long', year: 'numeric' });
 const dayShort = dtf({ day: 'numeric', month: 'short' });
@@ -48,3 +50,5 @@ export const fmtDayShort = (ms: number): string => dayShort.format(ms);
 /** Day marks for a chart of `n` values, one every `stepMin` minutes. */
 export const dayTicks = (start: number, n: number, stepMin: number): { i: number; label: string }[] =>
   Array.from({ length: n }, (_, i) => i).filter(i => fmtHour(start + i * stepMin * 60e3) === '00:00' && i < n * 0.93).map(i => ({ i, label: fmtWeekday(start + i * stepMin * 60e3) }));
+/** Where a mark's label starts, moved left when it would run off the right edge. */
+export const inside = (x: number, label: string, width: number): number => Math.min(x, width - label.length * 7.5);

@@ -51,12 +51,12 @@ export async function read(path: string, columns: string[]): Promise<Row[] | nul
   return rows;
 }
 
-/** This year's file joined to last year's when the year is younger than `days`, or its file does not exist yet. */
+/** This year's file joined to last year's when the year is younger than `days`, or its file does not exist yet or is still empty. */
 export async function readYear(stem: string, columns: string[], now: Date, days: number): Promise<Row[]> {
   const y = now.getUTCFullYear();
   const young = (now.getTime() - Date.UTC(y, 0, 1)) / 86400e3 < days;
   const current = await read(`${stem}_${y}`, columns);
-  const before = young || !current ? await read(`${stem}_${y - 1}`, columns) : null;
+  const before = young || !current?.length ? await read(`${stem}_${y - 1}`, columns) : null;
   const rows = [...(before ?? []), ...(current ?? [])];
   if (!rows.length) throw new Error(`${stem}: no file for ${y} or ${y - 1}`);
   return rows;

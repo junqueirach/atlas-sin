@@ -1,6 +1,8 @@
 {
   "site.tagline": "O sistema elétrico brasileiro, ao vivo",
   "site.description": "Mapa interativo da geração, dos reservatórios, dos intercâmbios e dos preços de energia no Brasil.",
+  "card.alt": "Mapa do Brasil com usinas e linhas de transmissão",
+  "card.note": "Usinas e linhas de transmissão. Dados: ONS, EPE, {date}",
   "site.independent": "Projeto independente, sem vínculo com ONS, CCEE, ANEEL ou EPE.",
   "tab.overview": "Visão geral",
   "tab.reservoirs": "Reservatórios",
@@ -272,7 +274,7 @@
   "plants.whole": "Itaipu aparece com a usina inteira, que é do Brasil e do Paraguai em partes iguais.",
   "plants.short": "Dados de {value} das {total} horas do mês.",
   "plants.epe": "A localização das térmicas e nucleares vem do Webmap da EPE e serve apenas de referência.",
-  "about.src.epe": "localização das usinas térmicas e nucleares. A EPE a oferece como referência, sem licença declarada.",
+  "about.src.epe": "localização das usinas térmicas e nucleares. Apenas de referência; reutilização confirmada pela EPE.",
   "zoom.label": "Zoom do mapa",
   "zoom.in": "Aproximar",
   "zoom.out": "Afastar",

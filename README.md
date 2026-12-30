@@ -55,6 +55,8 @@ If the live feed cannot be reached and there is no `public/data`, the developmen
 |---|---|
 | `npm start` | what the start files run |
 | `npm run seed` | before a release: adds newly finished months to `scripts/seed` |
+| `npm run card` | redraws the pictures shown when a link is shared (`public/card-*.png`) |
+| `npm run publish:pld` | for the owner: fetches the spot price and sends it to GitHub |
 | `npm run probe` | checks every source from this computer |
 | `npm run check`, `npm test` | types; data logic |
 | `npm run build` | translation check, build, sample-data check |
@@ -72,7 +74,7 @@ If the live feed cannot be reached and there is no `public/data`, the developmen
 ### Data jobs
 
 - `npm run data` does everything; `node scripts/update.ts live` or `daily` does one part. Downloads are cached in `.cache/`. A failing source keeps its previous file and is recorded in `public/data/status.json`.
-- **Spot price (PLD):** `npm run fetch:pld`. The start files run it with each update. CCEE is reported to refuse cloud servers, so it is not part of the scheduled job: for a published site, run it by hand and commit `public/data/pld.json`. Without an update for two days, the page says so and leads with the marginal cost (CMO).
+- **Spot price (PLD):** `npm run fetch:pld`. The start files run it with each update. CCEE is reported to refuse cloud servers, so it is not part of the scheduled job: for a published site, the owner runs `scripts/publish-price.bat` (see `docs/04_publishing.md`). Without an update for two days, the page says so and leads with the marginal cost (CMO).
 
 ## Publish (GitHub Pages)
 
@@ -105,6 +107,8 @@ After that it runs every 30 minutes, with the daily files at 15:20 UTC. GitHub s
 - **The start files** run one Node script, `scripts/start.mjs`, for all systems. It serves the build, not the development server: lighter, and it never holds sample data.
 - **Installable**: the build writes one app manifest per language, named from `src/site.config.ts`.
 - **Finished months of curtailment** are kept in `scripts/seed` (55 KB, from the ONS files), so that a first start reads three months instead of five years: 30 MB instead of 260.
+- **Finished month**: a month counts as closed only when its last half-hour is in the ONS files, which arrive about two days late. The month before is shown until then. Checked with real data for 1 to 5 January 2026.
+- **Shared links** show a card with no live figure, because the networks keep a copy for weeks. The picture needs `SITE_URL`, which the GitHub workflow sets.
 - **The version** is in `package.json` only; the About page shows it.
 
 ## Licence
@@ -118,7 +122,7 @@ The code is under the [MIT licence](LICENSE), by Luiz Junqueira ([LinkedIn](http
 | ONS Dados Abertos | CC BY 4.0 |
 | ONS live balance | no licence stated |
 | CCEE Dados Abertos | CC BY 4.0 |
-| EPE map | for reference, no licence stated |
+| EPE map | for reference; EPE confirmed the reuse to the author (December 2026) |
 | Natural Earth | public domain |
 
 The font, Source Sans 3, is under the SIL Open Font Licence.

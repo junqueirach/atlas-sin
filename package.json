@@ -39,6 +39,8 @@
     "probe": "node scripts/probe_sources.mjs",
     "data": "node scripts/update.ts",
     "fetch:pld": "node scripts/fetch_pld.ts",
-    "seed": "node scripts/seed.mjs"
+    "seed": "node scripts/seed.mjs",
+    "card": "node scripts/card.mjs",
+    "publish:pld": "node scripts/publish_pld.mjs"
   }
 }

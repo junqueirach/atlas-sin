@@ -1,7 +1,7 @@
 <script lang="ts">
   import { REASONS } from '../data/files.ts';
   import { cutShare, type Cut } from '../data/summary.ts';
-  import { energyText, share } from '../lib/format.ts';
+  import { energyText, inside, share } from '../lib/format.ts';
   import Save from './Save.svelte';
   import { t } from '../lib/i18n.ts';
 
@@ -26,7 +26,7 @@
     <line x1="0" x2={width} y1={height} y2={height} />
     {#each rows as r, i (r.d)}{#each parts(r.cut) as p (p.r)}<rect x={i * step} y={p.y} width={Math.max(0.8, step - gap)} height={Math.max(0.3, p.h - (p.h > 3 ? 1 : 0))} fill={`var(--r-${p.r})`} opacity={at === null || at === i ? 1 : 0.45} />{/each}{/each}
     {#if mark}<line class="mark" x1={mark.i * step} x2={mark.i * step} y1="0" y2={height} /><text x={mark.i * step - 5} y="11" text-anchor="end">{mark.label}</text>{/if}
-    {#each ticks as k (k.i)}<text x={k.i * step} y={height + 14}>{k.label}</text>{/each}
+    {#each ticks as k (k.i)}<text x={inside(k.i * step, k.label, width)} y={height + 14}>{k.label}</text>{/each}
   </svg>
   <input type="range" min="0" max={Math.max(0, rows.length - 1)} value={index} aria-label={label} aria-valuetext={spoken}
     oninput={e => (at = Number(e.currentTarget.value))} onpointermove={move} onpointerleave={() => (at = null)} onblur={() => (at = null)} />

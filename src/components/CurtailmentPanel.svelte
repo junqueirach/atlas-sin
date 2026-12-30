@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { coversMonth } from '../data/bulk.ts';
   import { REASONS, type Plant } from '../data/files.ts';
   import { cutHours, cutsBy, cutShare, daytimeShare, sumCuts } from '../data/summary.ts';
   import { REGIONS } from '../data/types.ts';
@@ -37,7 +38,7 @@
   const daytime = $derived(daytimeShare(heat.find(h => h.d === month)?.mw ?? []));
   const options: (Plant | 'all')[] = ['all', 'wind', 'solar'];
   const save = (what: string) => ({ title: `${t('curt.notGenerated')}, ${what}, ${t(`region.${app.area}`)}, ${t(plant === 'all' ? 'curt.all' : `source.${plant}`)}`, source: `ONS, GNRa (CC BY 4.0), ${f?.dataTo.slice(0, 10)}` });
-  const unfinished = (d: string) => d === f!.dataTo.slice(0, 7);
+  const unfinished = (d: string) => d === f!.dataTo.slice(0, 7) && !coversMonth(f!.dataTo, d);
 </script>
 
 {#if f}

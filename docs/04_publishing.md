@@ -30,3 +30,15 @@ Rules for the jobs:
 ONS may refuse GitHub's servers, as CCEE reportedly does. Test it in the first workflow run. If it does, tell the owner. The alternative is to run the same scripts on a schedule on a computer or home server of theirs and push the result.
 
 Do not create the repository, enable Pages or buy a domain without being asked.
+
+## Spot price, from the owner's computer
+
+CCEE is reported to refuse cloud servers, so the scheduled job leaves the PLD out. Once the site is on GitHub, double-click `scripts/publish-price.bat`: it fetches the price, commits only `public/data/pld.json` and pushes it, which publishes the site again. It stops, and sends nothing, when other commits are waiting to be pushed or GitHub has changes that do not fit.
+
+To have Windows run it every day at 14:00, when the computer is on (run once, in the project folder, in PowerShell):
+
+```
+schtasks /create /tn "Atlas SIN price" /sc daily /st 14:00 /tr "'$PWD\scripts\publish-price.bat' /quiet"
+```
+
+To stop it: `schtasks /delete /tn "Atlas SIN price"`. A daily commit also keeps GitHub from pausing the schedule after 60 days without activity.

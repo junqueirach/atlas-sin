@@ -1,6 +1,8 @@
 {
   "site.tagline": "El sistema eléctrico brasileño, en vivo",
   "site.description": "Mapa interactivo de la generación, los embalses, los intercambios y los precios de la electricidad en Brasil.",
+  "card.alt": "Mapa de Brasil con centrales y líneas de transmisión",
+  "card.note": "Centrales y líneas de transmisión. Datos: ONS, EPE, {date}",
   "site.independent": "Proyecto independiente, sin vínculo con ONS, CCEE, ANEEL ni EPE.",
   "tab.overview": "Panorama",
   "tab.reservoirs": "Embalses",
@@ -272,7 +274,7 @@
   "plants.whole": "Itaipú aparece con la central completa, que pertenece a Brasil y Paraguay en partes iguales.",
   "plants.short": "Datos de {value} de las {total} horas del mes.",
   "plants.epe": "La ubicación de las térmicas y nucleares proviene del Webmap de la EPE y es solo de referencia.",
-  "about.src.epe": "ubicación de las centrales térmicas y nucleares. La EPE la ofrece como referencia, sin licencia declarada.",
+  "about.src.epe": "ubicación de las centrales térmicas y nucleares. Solo de referencia; reutilización confirmada por la EPE.",
   "zoom.label": "Zoom del mapa",
   "zoom.in": "Acercar",
   "zoom.out": "Alejar",

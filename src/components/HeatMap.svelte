@@ -1,6 +1,6 @@
 <script lang="ts">
   // Hour of the day against month. Left and right move the month, up and down the hour.
-  import { dateMs, fmtMonthYear, powerText } from '../lib/format.ts';
+  import { dateMs, fmtMonthYear, inside, powerText } from '../lib/format.ts';
 
   import { t } from '../lib/i18n.ts';
   import Save from './Save.svelte';
@@ -33,7 +33,7 @@
     <svg bind:this={svg} {width} height={HEIGHT + 18} aria-hidden="true">
       {#each rows as r, m (r.d)}{#each r.mw as v, h (h)}<rect x={LEFT + m * step} y={h * ROW} width={step + 0.3} height={ROW + 0.3} fill={shade(v)} />{/each}{/each}
       {#each [0, 6, 12, 18] as h (h)}<text x={LEFT - 6} y={h * ROW + 10} text-anchor="end">{hour(h)}</text>{/each}
-      {#each rows as r, m (r.d)}{#if r.d.endsWith('-01')}<text x={LEFT + m * step} y={HEIGHT + 14}>{r.d.slice(0, 4)}</text>{/if}{/each}
+      {#each rows as r, m (r.d)}{#if r.d.endsWith('-01')}<text x={inside(LEFT + m * step, r.d.slice(0, 4), width)} y={HEIGHT + 14}>{r.d.slice(0, 4)}</text>{/if}{/each}
       <rect class="sel" x={LEFT + sel.m * step - 0.5} y={sel.h * ROW - 0.5} width={step + 1} height={ROW + 1} />
     </svg>
   {/if}

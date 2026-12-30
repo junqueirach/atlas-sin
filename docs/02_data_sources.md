@@ -153,5 +153,5 @@ ONS files and feed read directly. Public projects read for context: `intermitten
 - Source used: `https://gisepeprd2.epe.gov.br/arcgis/rest/services/SMA/Webmap_EPE_Sistema_Eletrico_Existente/MapServer`, layers 5 (biomass), 6 (fossil) and 7 (nuclear), the ones EPE's public map draws. No key needed. The sister service `WFS_Webmap_EPE` returns no geometry.
 - Join by the six-digit number inside the CEG code: 143 of 167 plants, 29.0 of 35.2 GW. Largest missing: GNA II, GNA I, Porto do Pecém I, Novo Tempo Barcarena. Capacity always comes from ONS, never from EPE, which differs for eight plants.
 - Eight plants fall just outside their state's simplified outline: all on the coast or afloat.
-- **Terms**: EPE says the data are for reference only and that accuracy should be confirmed with the operators; it invites sharing. **No licence is stated.** The page credits EPE and repeats the caveat.
+- **Terms**: EPE says the data are for reference only and that accuracy should be confirmed with the operators; it invites sharing. The map states no licence; EPE confirmed the reuse to the owner in December 2026. The page credits EPE and repeats the caveat.
 - When EPE does not answer, the job keeps the locations it already has.

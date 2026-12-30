@@ -1,6 +1,6 @@
 # Changes
 
-## 0.1.0 (29 December 2026)
+## 0.1.0 (30 December 2026)
 
 First version.
 
@@ -8,3 +8,5 @@ First version.
 - Seven-day replay, light and dark themes, links that keep the view, downloads as table or image.
 - Start files for Windows, Mac and Linux; installable from the browser.
 - About page with version, author and licence.
+- A preview picture when a link is shared, in each language.
+- Checked for the turn of the year.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { curtailment, daysWithoutDistributed, demandFile, exchangesFile, hourlyReadings, hoursFile, local, localIso, mergeArchive, planDay, pldRows, priceFile, rangeFile, reservoirsFile, solarHours, type Row } from '../../src/data/bulk.ts';
+import { coversMonth, curtailment, daysWithoutDistributed, demandFile, exchangesFile, hourlyReadings, hoursFile, local, localIso, mergeArchive, planDay, pldRows, priceFile, rangeFile, reservoirsFile, solarHours, type Row } from '../../src/data/bulk.ts';
 import { clean } from '../../src/data/clean.ts';
 import { gridOf, slotOf } from '../../src/data/slots.ts';
 import { causes, cutHours, cutsBy, cutShare, daytimeShare, hourly, levelChange, monthly, placeIn, priceChange, rangeAt, rampOf, sumCuts } from '../../src/data/summary.ts';
@@ -19,6 +19,13 @@ describe('time', () => {
     expect(localIso(Date.parse('2026-12-23T12:00:00-03:00'))).toBe('2026-12-23T12:00:00-03:00');
     expect(() => local('')).toThrow();
   });
+});
+
+it('a month is finished only with its last half-hour', () => {
+  expect(coversMonth('2026-12-30T23:30:00-03:00', '2026-12')).toBe(false);
+  expect(coversMonth('2026-12-31T23:30:00-03:00', '2026-12')).toBe(true);
+  expect(coversMonth('2027-01-02T23:30:00-03:00', '2026-12')).toBe(true);
+  expect(coversMonth('2027-02-28T23:30:00-03:00', '2027-02')).toBe(true);
 });
 
 describe('hourly readings', () => {
@@ -129,6 +136,9 @@ describe('evening ramp', () => {
     expect(rampOf(f.day.S.rest)).toEqual({ from: 8, to: 19, rise: 1100 });
     expect(f.ramps.BR).toEqual([4400]);
     expect(f.mean.S[1]).toBe(f.mean.S[0]);
+  });
+  it('gives no monthly average from fewer than seven days', () => {
+    expect(demandFile([...dates.flatMap(d => day(d)), ...['2026-12-01', '2026-12-02'].flatMap(d => day(d))]).months).toEqual(['2026-11']);
   });
   it('leaves out a day without distributed generation', () => {
     expect(demandFile([...dates.flatMap(d => day(d)), ...day('2026-11-28', 50)]).dataTo).toBe('2026-11-27');
